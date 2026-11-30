@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "armonia-pruebas",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:pruebas", "--", "--port", "5173", "--strictPort"],
+      "port": 5173
+    }
+  ]
+}

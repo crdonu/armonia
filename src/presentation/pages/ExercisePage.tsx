@@ -1,0 +1,169 @@
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useStore } from '../state/AppStore';
+import { activeSession, formatKg, historyOf, maxKg, saveLog, updateExerciseField } from '../../application/sport';
+import { shortDate } from '../../domain/dates';
+import type { Exercise, SetEntry, SportData, WeightMode, ZoneState } from '../../domain/entities';
+import { ZoneRows } from '../components/ZoneRows';
+import { IconChevronLeft, IconClose, IconImage, IconPencil, IconPlay, IconPlus } from '../components/Icons';
+import { imageUrl, isHttpUrl } from '../media';
+
+/** Lo de hoy si ya se apuntó; si no, lo de la última vez; si no, series vacías. */
+function initialSets(sport: SportData, ex: Exercise): { sets: SetEntry[]; mode: WeightMode; zones: Record<string, ZoneState>; note: string } {
+  const active = activeSession(sport);
+  const today = active?.logs.find((l) => l.exerciseId === ex.id);
+  if (today) return { sets: today.sets, mode: today.mode, zones: today.zones, note: today.note };
+  const last = historyOf(sport, ex.id, active?.id)[0]?.log;
+  const n = Math.max(1, ex.sets);
+  const sets = Array.from({ length: n }, (_, i) => last?.sets[i] ?? last?.sets[last.sets.length - 1] ?? { kg: '', reps: '' });
+  return { sets: sets.map((s) => ({ ...s })), mode: last?.mode ?? ex.mode, zones: {}, note: '' };
+}
+
+export function ExercisePage() {
+  const { dayId = '', exId = '' } = useParams();
+  const { data } = useStore();
+  const day = data.sport.days.find((d) => d.id === dayId);
+  const ex = day?.exercises.find((e) => e.id === exId);
+  if (!day || !ex) {
+    return <div className="page"><p className="muted">Este ejercicio ya no está en la rutina.</p><Link to="/deporte" className="btn">Volver</Link></div>;
+  }
+  return <ExerciseScreen key={ex.id} dayId={day.id} dayName={day.name} index={day.exercises.indexOf(ex)} total={day.exercises.length} ex={ex} />;
+}
+
+function ExerciseScreen({ dayId, dayName, index, total, ex }: { dayId: string; dayName: string; index: number; total: number; ex: Exercise }) {
+  const { data, run } = useStore();
+  const navigate = useNavigate();
+  const sport = data.sport;
+  const init = initialSets(sport, ex);
+  const [sets, setSets] = useState<SetEntry[]>(init.sets);
+  const [mode, setMode] = useState<WeightMode>(init.mode);
+  const [zones, setZones] = useState<Record<string, ZoneState>>(init.zones);
+  const [note, setNote] = useState(init.note);
+  const [editingTech, setEditingTech] = useState(false);
+  const [tech, setTech] = useState(ex.note);
+  const [allHistory, setAllHistory] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
+
+  const active = activeSession(sport);
+  const history = historyOf(sport, ex.id, active?.id);
+  const prefilled = !active?.logs.some((l) => l.exerciseId === ex.id) && history.length > 0;
+  const back = () => navigate(`/deporte?dia=${dayId}`);
+
+  const setField = (i: number, patch: Partial<SetEntry>) => setSets((ss) => ss.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+
+  const save = () => {
+    run(saveLog(dayId, { exerciseId: ex.id, name: ex.name, sets, mode, zones, note: note.trim() }));
+    back();
+  };
+
+  const photo = ex.photoUrl.trim() && !photoFailed ? imageUrl(ex.photoUrl) : '';
+
+  return (
+    <div className="page" style={{ paddingBottom: 40 }}>
+      <div className="topbar">
+        <button className="round-btn" aria-label="Volver a la lista" onClick={back}><IconChevronLeft s={22} /></button>
+        <span className="grow" />
+        <span className="label-caps" style={{ color: 'var(--muted)' }}>{dayName} · {index + 1} de {total}</span>
+      </div>
+
+      <main className="stack" style={{ gap: 18 }}>
+        <div className="ex-head" style={{ padding: '0 4px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <h1 className="serif">{ex.name || 'Sin nombre'}</h1>
+          <span className="muted" style={{ fontSize: 14 }}>{[`${ex.sets} × ${ex.reps}`, ex.muscle, ex.rest && `descanso ${ex.rest}`].filter(Boolean).join(' · ')}</span>
+        </div>
+
+        <div className="media">
+          <div className={`photo ${photo ? 'has' : ''}`}>
+            {photo ? <img src={photo} alt={`Músculo que trabaja ${ex.name}`} onError={() => setPhotoFailed(true)} referrerPolicy="no-referrer" />
+              : <><IconImage />{ex.photoUrl ? 'No se puede mostrar la foto' : 'Sin foto'}</>}
+          </div>
+          <div className="side">
+            {isHttpUrl(ex.videoUrl) && (
+              <a className="video-link" href={ex.videoUrl.trim()} target="_blank" rel="noreferrer"><span><IconPlay /></span>Ver la técnica</a>
+            )}
+            {editingTech ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <textarea className="input" style={{ minHeight: 70, fontSize: 13 }} aria-label="Nota de técnica" value={tech} autoFocus onChange={(e) => setTech(e.target.value)} />
+                <button className="small-btn" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)', alignSelf: 'flex-end' }}
+                  onClick={() => { run(updateExerciseField(dayId, ex.id, { note: tech.trim() })); setEditingTech(false); }}>Guardar nota</button>
+              </div>
+            ) : (
+              <button className="tech-note" onClick={() => setEditingTech(true)} aria-label="Editar la nota de técnica">
+                <span style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                  <span style={{ flex: 1 }}>{ex.note || 'Toca para apuntar cómo se hace bien.'}</span><IconPencil />
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <section className="card" aria-label="Series de hoy" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span className="label-caps" style={{ flex: 1 }}>Hoy</span>
+            <div className="seg" role="group" aria-label="Cómo se cuenta el peso">
+              <button className={mode === 'mano' ? 'on' : ''} aria-pressed={mode === 'mano'} onClick={() => setMode('mano')}>Por mano</button>
+              <button className={mode === 'total' ? 'on' : ''} aria-pressed={mode === 'total'} onClick={() => setMode('total')}>Total</button>
+            </div>
+          </div>
+          <div className="sets-grid">
+            <span /><span className="h">kg</span><span className="h">repeticiones</span>
+            {sets.map((s, i) => (
+              <SetRow key={i} n={i + 1} set={s} onChange={(p) => setField(i, p)} />
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="small-btn" style={{ background: 'var(--field)' }} onClick={() => setSets((ss) => [...ss, { ...(ss[ss.length - 1] ?? { kg: '', reps: '' }) }])}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><IconPlus s={14} />Serie</span>
+            </button>
+            {sets.length > 1 && (
+              <button className="small-btn" style={{ background: 'var(--field)' }} onClick={() => setSets((ss) => ss.slice(0, -1))}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><IconClose s={12} />Quitar la última</span>
+              </button>
+            )}
+          </div>
+          {prefilled && <p className="hint">Rellenado con lo de la última vez. Cambia solo lo que varíe.</p>}
+        </section>
+
+        <section className="card" aria-label="Cómo van las zonas" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <span className="label-caps">¿Cómo van?</span>
+          {sport.zones.length
+            ? <ZoneRows zones={sport.zones} value={zones} onChange={setZones} />
+            : <p className="hint" style={{ fontSize: 13 }}>Aún no has elegido zonas. Puedes añadirlas al preparar la rutina.</p>}
+          <input className="input small" placeholder="Añadir una nota (opcional)" aria-label="Nota" value={note} onChange={(e) => setNote(e.target.value)} />
+        </section>
+
+        {history.length > 0 && (
+          <section aria-label="Las últimas veces" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0 4px' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
+              <span className="label-caps">Las últimas veces</span>
+              {history.length > 3 && (
+                <button onClick={() => setAllHistory(!allHistory)} style={{ border: 'none', background: 'none', color: 'var(--accent-ink)', fontSize: 13, padding: 0 }}>
+                  {allHistory ? 'Ver menos' : 'Ver todo'}
+                </button>
+              )}
+            </div>
+            {(allHistory ? history : history.slice(0, 3)).map(({ date, log }, i) => (
+              <div key={i} className="hist">
+                <span>{shortDate(date)}</span>
+                <span>{maxKg(log) ? formatKg(maxKg(log)) : '–'}{log.mode === 'mano' ? ' /mano' : ''}</span>
+                <span>{log.sets.map((s) => s.reps || '–').join(' · ')}</span>
+              </div>
+            ))}
+          </section>
+        )}
+
+        <button className="btn" onClick={save}>Guardar</button>
+      </main>
+    </div>
+  );
+}
+
+function SetRow({ n, set, onChange }: { n: number; set: SetEntry; onChange: (p: Partial<SetEntry>) => void }) {
+  return (
+    <>
+      <span className="s">Serie {n}</span>
+      <input inputMode="decimal" aria-label={`Peso serie ${n}`} value={set.kg} onChange={(e) => onChange({ kg: e.target.value.replace(/[^\d.,]/g, '') })} />
+      <input inputMode="numeric" aria-label={`Repeticiones serie ${n}`} value={set.reps} onChange={(e) => onChange({ reps: e.target.value.replace(/\D/g, '') })} />
+    </>
+  );
+}
