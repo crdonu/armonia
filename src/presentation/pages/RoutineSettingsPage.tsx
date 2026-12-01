@@ -3,6 +3,50 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../state/AppStore';
 import { addDay, deleteDay, deleteExercise, emptyExercise, moveExercise, renameDay, saveExercise, setGoals, setZones } from '../../application/sport';
 import { IconChevronDown, IconChevronLeft, IconChevronRight, IconClose, IconUp } from '../components/Icons';
+import { importRoutine, parseRoutine, type ParsedDay } from '../../application/routineImport';
+
+/** Pegar una rutina escrita (Día 1, ejercicios numerados…) y añadirla de una vez. */
+function PasteRoutine({ existing, onImport }: { existing: string[]; onImport: (days: ParsedDay[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [done, setDone] = useState('');
+  const parsed = parseRoutine(text);
+  const replaced = parsed.filter((p) => existing.some((n) => n.trim().toLowerCase() === p.name.trim().toLowerCase())).map((p) => p.name);
+
+  if (!open) {
+    return (
+      <>
+        {done && <p className="hint" role="status" style={{ margin: 0 }}>{done}</p>}
+        <button className="empty" onClick={() => { setOpen(true); setDone(''); }}><span>Pegar una rutina escrita</span><span className="plus">+</span></button>
+      </>
+    );
+  }
+  const count = parsed.reduce((n, d) => n + d.exercises.length, 0);
+  return (
+    <section className="card" aria-label="Pegar una rutina escrita" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <span style={{ fontFamily: 'var(--serif)', fontSize: 22 }}>Pegar una rutina</span>
+      <p className="hint" style={{ margin: 0, fontSize: 13 }}>Una línea con el día («Día 1») y debajo un ejercicio por línea: nombre – series × repeticiones – peso.</p>
+      <textarea className="input" style={{ minHeight: 160 }} aria-label="Texto de la rutina" value={text} onChange={(e) => setText(e.target.value)} autoFocus />
+      {parsed.map((d) => (
+        <div key={d.name} className="sd-log">
+          <b>{d.name}</b>
+          {d.exercises.map((e, i) => (
+            <span key={i}>{e.name} · {e.sets} × {e.reps || '—'}{e.startKg ? ` · ${e.startKg} kg${e.mode === 'mano' ? ' por mano' : ''}` : ''}</span>
+          ))}
+        </div>
+      ))}
+      {replaced.length > 0 && <p className="hint" style={{ margin: 0, fontSize: 13 }}>Ya tienes {replaced.join(', ')}: sus ejercicios se cambiarán por estos. Tus entrenos guardados no se tocan.</p>}
+      <div style={{ display: 'flex', gap: 10 }}>
+        <button className="btn" style={{ flex: 1 }} disabled={!count} onClick={() => {
+          onImport(parsed);
+          setDone(`Añadidos ${parsed.length} ${parsed.length === 1 ? 'día' : 'días'} con ${count} ejercicios.`);
+          setText(''); setOpen(false);
+        }}>{count ? `Añadir ${count} ejercicios` : 'Añadir'}</button>
+        <button className="chip-btn" onClick={() => { setText(''); setOpen(false); }}>Cancelar</button>
+      </div>
+    </section>
+  );
+}
 
 export function RoutineSettingsPage() {
   const { data, run } = useStore();
@@ -63,6 +107,8 @@ export function RoutineSettingsPage() {
         ))}
 
         <button className="empty" onClick={() => run(addDay())}><span>Añadir un día</span><span className="plus">+</span></button>
+
+        <PasteRoutine existing={s.days.map((d) => d.name)} onImport={(days) => run(importRoutine(days))} />
 
         <section className="section" aria-label="Zonas">
           <span className="pill peach">Zonas que vigilas</span>

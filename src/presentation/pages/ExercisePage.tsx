@@ -8,14 +8,14 @@ import { ZoneRows } from '../components/ZoneRows';
 import { IconChevronLeft, IconClose, IconImage, IconPencil, IconPlay, IconPlus } from '../components/Icons';
 import { imageUrl, isHttpUrl } from '../media';
 
-/** Lo de hoy si ya se apuntó; si no, lo de la última vez; si no, series vacías. */
+/** Lo de hoy si ya se apuntó; si no, lo de la última vez; si no, el peso de partida. */
 function initialSets(sport: SportData, ex: Exercise): { sets: SetEntry[]; mode: WeightMode; zones: Record<string, ZoneState>; note: string } {
   const active = activeSession(sport);
   const today = active?.logs.find((l) => l.exerciseId === ex.id);
   if (today) return { sets: today.sets, mode: today.mode, zones: today.zones, note: today.note };
   const last = historyOf(sport, ex.id, active?.id)[0]?.log;
   const n = Math.max(1, ex.sets);
-  const sets = Array.from({ length: n }, (_, i) => last?.sets[i] ?? last?.sets[last.sets.length - 1] ?? { kg: '', reps: '' });
+  const sets = Array.from({ length: n }, (_, i) => last?.sets[i] ?? last?.sets[last.sets.length - 1] ?? { kg: ex.startKg ?? '', reps: ex.reps.match(/^\d+/)?.[0] ?? '' });
   return { sets: sets.map((s) => ({ ...s })), mode: last?.mode ?? ex.mode, zones: {}, note: '' };
 }
 

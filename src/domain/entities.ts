@@ -36,6 +36,7 @@ export interface Exercise {
   videoUrl: string;
   note: string;
   mode: WeightMode;
+  startKg?: string; // peso de partida, para rellenar la primera vez
 }
 
 export interface RoutineDay {

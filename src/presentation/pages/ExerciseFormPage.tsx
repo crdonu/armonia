@@ -41,6 +41,7 @@ function ExerciseForm({ dayId, initial }: { dayId: string; initial: Exercise }) 
             <input type="number" min={1} max={20} inputMode="numeric" style={{ width: 60 }} value={ex.sets} onChange={(e) => set({ sets: Math.max(1, Number(e.target.value) || 1) })} />
           </label>
           <label className="row"><span>Repeticiones</span><input type="text" className="plain" placeholder="10–12" value={ex.reps} onChange={(e) => set({ reps: e.target.value })} /></label>
+          <label className="row"><span>Peso de partida</span><input type="text" inputMode="decimal" className="plain" placeholder="kg" value={ex.startKg ?? ''} onChange={(e) => set({ startKg: e.target.value })} /></label>
           <label className="row"><span>Descanso</span><input type="text" className="plain" placeholder="1:30" value={ex.rest} onChange={(e) => set({ rest: e.target.value })} /></label>
           <div className="row">
             <span>Peso</span>
