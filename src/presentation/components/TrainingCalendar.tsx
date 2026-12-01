@@ -108,7 +108,7 @@ function AddPast({ date, sport, hasSessions }: { date: string; sport: SportData;
         )}
       </div>
       <div style={{ display: 'flex', gap: 10 }}>
-        <button className="btn" style={{ flex: 1 }} onClick={() => {
+        <button className="chip-btn" style={{ background: 'var(--accent)', color: '#fff' }} onClick={() => {
           const id = newId();
           run(addPastSession(id, date, dayId, minutes));
           navigate(`/deporte/entreno/${id}`);
