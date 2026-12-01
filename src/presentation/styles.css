@@ -171,6 +171,7 @@ textarea.input { height: auto; min-height: 84px; padding: 14px 16px; resize: ver
 .day-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .session { background: var(--accent-soft); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .session-head { display: flex; align-items: center; gap: 10px; }
+.stopwatch { font-family: var(--serif); font-size: 56px; line-height: 1; text-align: center; color: var(--accent-ink); font-variant-numeric: tabular-nums; padding: 4px 0; }
 .session-head .who { display: flex; flex-direction: column; flex: 1; gap: 2px; color: var(--accent-deep); font-size: 15px; }
 .session-head .who b { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: var(--accent-ink); }
 .pill-btn { height: 40px; padding: 0 18px; border-radius: 999px; border: none; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; flex-shrink: 0; }

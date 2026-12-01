@@ -14,6 +14,15 @@ function lastText(log: ExerciseLog): string {
   return kg ? `${formatKg(kg)} × ${set.reps || '–'}` : `${set.reps || '–'} rep.`;
 }
 
+/** 754 s → "12:34"; con horas → "1:02:34". */
+function clock(totalSec: number) {
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  const two = (n: number) => String(n).padStart(2, '0');
+  return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${two(m)}:${two(s)}`;
+}
+
 function useNow(ms: number) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -31,7 +40,7 @@ export function RoutinePage() {
   const suggested = suggestedDayId(sport);
   const dayId = params.get('dia') && sport.days.some((d) => d.id === params.get('dia')) ? params.get('dia')! : suggested;
   const day = sport.days.find((d) => d.id === dayId);
-  const now = useNow(30_000);
+  const now = useNow(1000);
   const [general, setGeneral] = useState<{ zones: Record<string, ZoneState>; note: string } | null>(null);
 
   if (!day) {
@@ -49,7 +58,8 @@ export function RoutinePage() {
     );
   }
 
-  const elapsed = active ? Math.max(0, Math.round((now - Date.parse(active.start)) / 60000)) : 0;
+  const elapsedSec = active ? Math.max(0, Math.floor((now - Date.parse(active.start)) / 1000)) : 0;
+  const elapsed = Math.floor(elapsedSec / 60);
   const goal = Math.max(1, sport.sessionMinutes);
   const doneIds = new Set(active?.logs.map((l) => l.exerciseId) ?? []);
   const doneCount = day.exercises.filter((e) => doneIds.has(e.id)).length;
@@ -77,9 +87,10 @@ export function RoutinePage() {
         {active ? (
           <div className="session">
             <div className="session-head">
-              <span className="who"><b>SESIÓN EN MARCHA</b>desde las {startTime}</span>
+              <span className="who"><b>CRONÓMETRO</b>desde las {startTime}</span>
               <button className="pill-btn" onClick={() => { if (window.confirm('¿Terminar la sesión de hoy?')) run(finishSession()); }}>Terminar</button>
             </div>
+            <div className="stopwatch" role="timer" aria-label="Tiempo de entreno">{clock(elapsedSec)}</div>
             <div className="bar-row">
               <div className="bar"><div style={{ width: `${Math.min(100, (elapsed / goal) * 100)}%` }} /></div>
               <span>{elapsed} de {goal} min</span>
@@ -88,7 +99,7 @@ export function RoutinePage() {
         ) : (
           <div className="session">
             <div className="session-head">
-              <span className="who"><b>CUANDO EMPIECES</b>el tiempo empieza a contar</span>
+              <span className="who"><b>CRONÓMETRO</b>Púlsalo al llegar y verás el tiempo correr</span>
               <button className="pill-btn" style={{ background: 'var(--accent)' }} onClick={() => run(startSession(day.id))}>Empezar</button>
             </div>
           </div>
