@@ -152,7 +152,7 @@ function LogRow({ log: l }: { log: ExerciseLog }) {
     <div className="sd-log">
       <b>{l.name}</b>
       {sets.length > 0 && (
-        <span>{sets.map((s) => `${s.kg ? `${s.kg} kg` : '—'} × ${s.reps || '—'}`).join(' · ')}{l.mode === 'mano' ? ' (por mano)' : ''}</span>
+        <span>{sets.map((s) => `${s.kg ? `${s.kg} kg` : '—'} × ${s.reps || '—'}`).join(' · ')}{l.mode === 'mano' ? ' (en cada mano)' : ''}</span>
       )}
       {zones.length > 0 && <span className="muted">{zones.map(([z, s]) => `${z}: ${ZONE_TEXT[s]}`).join(' · ')}</span>}
       {l.note && <span className="muted">{l.note}</span>}

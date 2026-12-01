@@ -44,7 +44,8 @@ function ExerciseScreen({ dayId, dayName, index, total, ex, past }: { dayId: str
   const target = past ?? activeSession(sport);
   const init = initialSets(sport, ex, target);
   const [sets, setSets] = useState<SetEntry[]>(init.sets);
-  const [mode, setMode] = useState<WeightMode>(init.mode);
+  const mode: WeightMode = ex.mode;
+  const perHand = mode === 'mano';
   const [zones, setZones] = useState<Record<string, ZoneState>>(init.zones);
   const [note, setNote] = useState(init.note);
   const [editingTech, setEditingTech] = useState(false);
@@ -108,15 +109,13 @@ function ExerciseScreen({ dayId, dayName, index, total, ex, past }: { dayId: str
         <section className="card" aria-label="Series de hoy" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span className="label-caps" style={{ flex: 1 }}>{past ? `El ${shortDate(past.date)}` : 'Hoy'}</span>
-            <div className="seg" role="group" aria-label="Cómo se cuenta el peso">
-              <button className={mode === 'mano' ? 'on' : ''} aria-pressed={mode === 'mano'} onClick={() => setMode('mano')}>Por mano</button>
-              <button className={mode === 'total' ? 'on' : ''} aria-pressed={mode === 'total'} onClick={() => setMode('total')}>Total</button>
-            </div>
           </div>
-          <div className="sets-grid">
-            <span /><span className="h">kg</span><span className="h">repeticiones</span>
+          <div className={`sets-grid ${perHand ? 'hand' : ''}`}>
+            <span /><span className="h">{perHand ? 'kg en cada mano' : 'kg'}</span>
+            {perHand && <span className="h">total</span>}
+            <span className="h">repeticiones</span>
             {sets.map((s, i) => (
-              <SetRow key={i} n={i + 1} set={s} onChange={(p) => setField(i, p)} />
+              <SetRow key={i} n={i + 1} set={s} perHand={perHand} onChange={(p) => setField(i, p)} />
             ))}
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -153,7 +152,7 @@ function ExerciseScreen({ dayId, dayName, index, total, ex, past }: { dayId: str
             {(allHistory ? history : history.slice(0, 3)).map(({ date, log }, i) => (
               <div key={i} className="hist">
                 <span>{shortDate(date)}</span>
-                <span>{maxKg(log) ? formatKg(maxKg(log)) : '–'}{log.mode === 'mano' ? ' /mano' : ''}</span>
+                <span>{maxKg(log) ? formatKg(maxKg(log)) : '–'}{log.mode === 'mano' && maxKg(log) ? ` cada mano (${formatKg(maxKg(log) * 2)})` : ''}</span>
                 <span>{log.sets.map((s) => s.reps || '–').join(' · ')}</span>
               </div>
             ))}
@@ -166,11 +165,13 @@ function ExerciseScreen({ dayId, dayName, index, total, ex, past }: { dayId: str
   );
 }
 
-function SetRow({ n, set, onChange }: { n: number; set: SetEntry; onChange: (p: Partial<SetEntry>) => void }) {
+function SetRow({ n, set, perHand, onChange }: { n: number; set: SetEntry; perHand: boolean; onChange: (p: Partial<SetEntry>) => void }) {
+  const kg = parseFloat(set.kg.replace(',', '.')) || 0;
   return (
     <>
       <span className="s">Serie {n}</span>
-      <input inputMode="decimal" aria-label={`Peso serie ${n}`} value={set.kg} onChange={(e) => onChange({ kg: e.target.value.replace(/[^\d.,]/g, '') })} />
+      <input inputMode="decimal" aria-label={perHand ? `Peso en cada mano, serie ${n}` : `Peso serie ${n}`} value={set.kg} onChange={(e) => onChange({ kg: e.target.value.replace(/[^\d.,]/g, '') })} />
+      {perHand && <span className="tot" aria-label={`Total serie ${n}`}>{kg ? formatKg(kg * 2) : '–'}</span>}
       <input inputMode="numeric" aria-label={`Repeticiones serie ${n}`} value={set.reps} onChange={(e) => onChange({ reps: e.target.value.replace(/\D/g, '') })} />
     </>
   );
