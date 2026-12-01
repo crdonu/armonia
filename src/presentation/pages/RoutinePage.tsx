@@ -7,7 +7,7 @@ import { SportHeader } from '../components/SportHeader';
 import { ZoneRows } from '../components/ZoneRows';
 import { IconCheck, IconChevronRight } from '../components/Icons';
 
-function lastText(log: ExerciseLog): string {
+export function lastText(log: ExerciseLog): string {
   const kg = maxKg(log);
   const set = log.sets.find((s) => (parseFloat(s.kg.replace(',', '.')) || 0) === kg) ?? log.sets[0];
   if (!set) return '';

@@ -126,6 +126,44 @@ export function saveGeneral(dayId: string, zones: Record<string, ZoneState>, not
   };
 }
 
+// ---------- Entrenos apuntados después ----------
+
+/** Crea un entreno ya terminado en un día pasado (por si se olvidó apuntarlo). */
+export function addPastSession(id: string, date: string, dayId: string, minutes: number) {
+  return (d: AppData) => withSport(d, (s) => {
+    const day = s.days.find((x) => x.id === dayId);
+    if (!day) return s;
+    const start = new Date(`${date}T12:00:00`);
+    const end = new Date(start.getTime() + Math.max(1, minutes) * 60000);
+    const session: Session = { id, date, dayId, dayName: day.name, start: start.toISOString(), end: end.toISOString(), logs: [], general: null, manual: true };
+    return { ...s, sessions: [...s.sessions, session] };
+  });
+}
+
+const mapSession = (s: SportData, id: string, f: (x: Session) => Session): SportData => ({
+  ...s,
+  sessions: s.sessions.map((x) => (x.id === id ? f(x) : x)),
+});
+
+export function saveLogTo(sessionId: string, log: ExerciseLog) {
+  return (d: AppData) => withSport(d, (s) => mapSession(s, sessionId, (x) => ({
+    ...x,
+    logs: x.logs.some((l) => l.exerciseId === log.exerciseId) ? x.logs.map((l) => (l.exerciseId === log.exerciseId ? log : l)) : [...x.logs, log],
+  })));
+}
+
+export function saveGeneralTo(sessionId: string, zones: Record<string, ZoneState>, note: string) {
+  return (d: AppData) => withSport(d, (s) => mapSession(s, sessionId, (x) => ({ ...x, general: { zones, note } })));
+}
+
+export function setSessionMinutes(sessionId: string, minutes: number) {
+  return (d: AppData) => withSport(d, (s) => mapSession(s, sessionId, (x) => ({ ...x, end: new Date(Date.parse(x.start) + Math.max(1, minutes) * 60000).toISOString() })));
+}
+
+export function deleteSession(sessionId: string) {
+  return (d: AppData) => withSport(d, (s) => ({ ...s, sessions: s.sessions.filter((x) => x.id !== sessionId) }));
+}
+
 /** Lo apuntado en un ejercicio en las sesiones anteriores, de la más reciente a la más antigua. */
 export function historyOf(s: SportData, exerciseId: string, excludeSessionId?: string): { date: string; log: ExerciseLog }[] {
   return [...s.sessions]

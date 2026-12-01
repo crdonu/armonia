@@ -257,3 +257,4 @@ textarea.input { height: auto; min-height: 84px; padding: 14px 16px; resize: ver
 .login form { width: min(100%, 380px); display: flex; flex-direction: column; gap: 14px; }
 .login h1 { margin: 0 0 10px; font-family: var(--serif); font-weight: 400; font-size: 46px; text-align: center; }
 .login p { text-align: center; margin: -8px 0 10px; }
+.card .chip:not(.on) { background: var(--field); }

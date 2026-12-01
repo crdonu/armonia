@@ -68,6 +68,7 @@ export interface Session {
   end: string | null; // null = sesión en marcha
   logs: ExerciseLog[];
   general: { zones: Record<string, ZoneState>; note: string } | null;
+  manual?: boolean; // apuntado después, sin cronómetro
 }
 
 export interface SportData {

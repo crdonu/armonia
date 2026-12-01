@@ -1,40 +1,48 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../state/AppStore';
-import { activeSession, formatKg, historyOf, maxKg, saveLog, updateExerciseField } from '../../application/sport';
+import { activeSession, formatKg, historyOf, maxKg, saveLog, saveLogTo, updateExerciseField } from '../../application/sport';
 import { shortDate } from '../../domain/dates';
-import type { Exercise, SetEntry, SportData, WeightMode, ZoneState } from '../../domain/entities';
+import type { Exercise, Session, SetEntry, SportData, WeightMode, ZoneState } from '../../domain/entities';
 import { ZoneRows } from '../components/ZoneRows';
 import { IconChevronLeft, IconClose, IconImage, IconPencil, IconPlay, IconPlus } from '../components/Icons';
 import { imageUrl, isHttpUrl } from '../media';
 
-/** Lo de hoy si ya se apuntó; si no, lo de la última vez; si no, el peso de partida. */
-function initialSets(sport: SportData, ex: Exercise): { sets: SetEntry[]; mode: WeightMode; zones: Record<string, ZoneState>; note: string } {
-  const active = activeSession(sport);
-  const today = active?.logs.find((l) => l.exerciseId === ex.id);
-  if (today) return { sets: today.sets, mode: today.mode, zones: today.zones, note: today.note };
-  const last = historyOf(sport, ex.id, active?.id)[0]?.log;
+/** Lo anterior a esta sesión, de lo más reciente a lo más antiguo. */
+function previous(sport: SportData, ex: Exercise, target: Session | null) {
+  return historyOf(sport, ex.id, target?.id).filter((h) => !target || h.date <= target.date);
+}
+
+/** Lo ya apuntado en esta sesión; si no, lo de la última vez; si no, el peso de partida. */
+function initialSets(sport: SportData, ex: Exercise, target: Session | null): { sets: SetEntry[]; mode: WeightMode; zones: Record<string, ZoneState>; note: string } {
+  const mine = target?.logs.find((l) => l.exerciseId === ex.id);
+  if (mine) return { sets: mine.sets, mode: mine.mode, zones: mine.zones, note: mine.note };
+  const last = previous(sport, ex, target)[0]?.log;
   const n = Math.max(1, ex.sets);
   const sets = Array.from({ length: n }, (_, i) => last?.sets[i] ?? last?.sets[last.sets.length - 1] ?? { kg: ex.startKg ?? '', reps: ex.reps.match(/^\d+/)?.[0] ?? '' });
   return { sets: sets.map((s) => ({ ...s })), mode: last?.mode ?? ex.mode, zones: {}, note: '' };
 }
 
+/** /deporte/ejercicio/:dayId/:exId (hoy) o /deporte/entreno/:sessionId/:exId (un entreno ya hecho). */
 export function ExercisePage() {
-  const { dayId = '', exId = '' } = useParams();
+  const { dayId: dayParam = '', exId = '', sessionId } = useParams();
   const { data } = useStore();
+  const past = sessionId ? data.sport.sessions.find((x) => x.id === sessionId) ?? null : null;
+  const dayId = past ? past.dayId : dayParam;
   const day = data.sport.days.find((d) => d.id === dayId);
   const ex = day?.exercises.find((e) => e.id === exId);
-  if (!day || !ex) {
+  if (!day || !ex || (sessionId && !past)) {
     return <div className="page"><p className="muted">Este ejercicio ya no está en la rutina.</p><Link to="/deporte" className="btn">Volver</Link></div>;
   }
-  return <ExerciseScreen key={ex.id} dayId={day.id} dayName={day.name} index={day.exercises.indexOf(ex)} total={day.exercises.length} ex={ex} />;
+  return <ExerciseScreen key={ex.id} dayId={day.id} dayName={day.name} index={day.exercises.indexOf(ex)} total={day.exercises.length} ex={ex} past={past} />;
 }
 
-function ExerciseScreen({ dayId, dayName, index, total, ex }: { dayId: string; dayName: string; index: number; total: number; ex: Exercise }) {
+function ExerciseScreen({ dayId, dayName, index, total, ex, past }: { dayId: string; dayName: string; index: number; total: number; ex: Exercise; past: Session | null }) {
   const { data, run } = useStore();
   const navigate = useNavigate();
   const sport = data.sport;
-  const init = initialSets(sport, ex);
+  const target = past ?? activeSession(sport);
+  const init = initialSets(sport, ex, target);
   const [sets, setSets] = useState<SetEntry[]>(init.sets);
   const [mode, setMode] = useState<WeightMode>(init.mode);
   const [zones, setZones] = useState<Record<string, ZoneState>>(init.zones);
@@ -44,15 +52,15 @@ function ExerciseScreen({ dayId, dayName, index, total, ex }: { dayId: string; d
   const [allHistory, setAllHistory] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
 
-  const active = activeSession(sport);
-  const history = historyOf(sport, ex.id, active?.id);
-  const prefilled = !active?.logs.some((l) => l.exerciseId === ex.id) && history.length > 0;
-  const back = () => navigate(`/deporte?dia=${dayId}`);
+  const history = previous(sport, ex, target);
+  const prefilled = !target?.logs.some((l) => l.exerciseId === ex.id) && history.length > 0;
+  const back = () => navigate(past ? `/deporte/entreno/${past.id}` : `/deporte?dia=${dayId}`);
 
   const setField = (i: number, patch: Partial<SetEntry>) => setSets((ss) => ss.map((s, j) => (j === i ? { ...s, ...patch } : s)));
 
   const save = () => {
-    run(saveLog(dayId, { exerciseId: ex.id, name: ex.name, sets, mode, zones, note: note.trim() }));
+    const log = { exerciseId: ex.id, name: ex.name, sets, mode, zones, note: note.trim() };
+    run(past ? saveLogTo(past.id, log) : saveLog(dayId, log));
     back();
   };
 
@@ -99,7 +107,7 @@ function ExerciseScreen({ dayId, dayName, index, total, ex }: { dayId: string; d
 
         <section className="card" aria-label="Series de hoy" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span className="label-caps" style={{ flex: 1 }}>Hoy</span>
+            <span className="label-caps" style={{ flex: 1 }}>{past ? `El ${shortDate(past.date)}` : 'Hoy'}</span>
             <div className="seg" role="group" aria-label="Cómo se cuenta el peso">
               <button className={mode === 'mano' ? 'on' : ''} aria-pressed={mode === 'mano'} onClick={() => setMode('mano')}>Por mano</button>
               <button className={mode === 'total' ? 'on' : ''} aria-pressed={mode === 'total'} onClick={() => setMode('total')}>Total</button>
