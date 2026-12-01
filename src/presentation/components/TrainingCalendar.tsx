@@ -81,9 +81,9 @@ function AddPast({ date, sport, hasSessions }: { date: string; sport: SportData;
     );
   }
   return (
-    <section className="card" aria-label="Apuntar un entreno" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <section className="card past-form" aria-label="Apuntar un entreno">
       <span className="sd-title">{longDate(date)}</span>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <span className="label-caps">¿Qué día de rutina hiciste?</span>
         <div className="chips">
           {sport.days.map((d) => (
@@ -91,7 +91,7 @@ function AddPast({ date, sport, hasSessions }: { date: string; sport: SportData;
           ))}
         </div>
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <span className="label-caps">¿Cuánto duró, más o menos?</span>
         <div className="chips">
           {DURATIONS.map((m) => (

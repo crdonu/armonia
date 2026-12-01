@@ -258,3 +258,7 @@ textarea.input { height: auto; min-height: 84px; padding: 14px 16px; resize: ver
 .login h1 { margin: 0 0 10px; font-family: var(--serif); font-weight: 400; font-size: 46px; text-align: center; }
 .login p { text-align: center; margin: -8px 0 10px; }
 .card .chip:not(.on) { background: var(--field); }
+.past-form { display: flex; flex-direction: column; gap: 26px; }
+.past-form .chips { gap: 10px; }
+.past-form .chip { height: 36px; padding: 0 14px; border: none; font-size: 14px; font-weight: 600; }
+.past-form .chip:not(.on) { color: var(--ink); }
