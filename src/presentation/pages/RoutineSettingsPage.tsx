@@ -5,6 +5,18 @@ import { addDay, deleteDay, deleteExercise, emptyExercise, moveExercise, renameD
 import { IconChevronDown, IconChevronLeft, IconChevronRight, IconClose, IconUp } from '../components/Icons';
 import { importRoutine, parseRoutine, type ParsedDay } from '../../application/routineImport';
 
+/** Número con botones − y + (más fácil que escribir en el móvil). */
+function Stepper({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) {
+  const set = (v: number) => onChange(Math.min(max, Math.max(min, v)));
+  return (
+    <span className="stepper">
+      <button type="button" aria-label={`Menos ${label}`} disabled={value <= min} onClick={() => set(value - step)}>−</button>
+      <b aria-live="polite">{value}</b>
+      <button type="button" aria-label={`Más ${label}`} disabled={value >= max} onClick={() => set(value + step)}>+</button>
+    </span>
+  );
+}
+
 /** Pegar una rutina escrita (Día 1, ejercicios numerados…) y añadirla de una vez. */
 function PasteRoutine({ existing, onImport }: { existing: string[]; onImport: (days: ParsedDay[]) => void }) {
   const [open, setOpen] = useState(false);
@@ -129,14 +141,12 @@ export function RoutineSettingsPage() {
         <section className="section" aria-label="Objetivos">
           <span className="pill green">Objetivos</span>
           <div className="group">
-            <label className="row"><span>Sesiones por semana</span>
-              <input type="number" min={1} max={14} inputMode="numeric" value={s.weeklyGoal} style={{ width: 70 }}
-                onChange={(e) => run(setGoals(Math.max(1, Number(e.target.value) || 1), s.sessionMinutes))} />
-            </label>
-            <label className="row"><span>Minutos por sesión</span>
-              <input type="number" min={5} max={300} inputMode="numeric" value={s.sessionMinutes} style={{ width: 70 }}
-                onChange={(e) => run(setGoals(s.weeklyGoal, Math.max(5, Number(e.target.value) || 5)))} />
-            </label>
+            <div className="row"><span>Sesiones por semana</span>
+              <Stepper label="sesiones por semana" value={s.weeklyGoal} min={1} max={7} step={1} onChange={(v) => run(setGoals(v, s.sessionMinutes))} />
+            </div>
+            <div className="row"><span>Minutos por sesión</span>
+              <Stepper label="minutos por sesión" value={s.sessionMinutes} min={15} max={180} step={5} onChange={(v) => run(setGoals(s.weeklyGoal, v))} />
+            </div>
           </div>
         </section>
       </main>

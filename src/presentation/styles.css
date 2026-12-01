@@ -262,3 +262,8 @@ textarea.input { height: auto; min-height: 84px; padding: 14px 16px; resize: ver
 .past-form .chips { gap: 10px; }
 .past-form .chip { height: 36px; padding: 0 14px; border: none; font-size: 14px; font-weight: 600; }
 .past-form .chip:not(.on) { color: var(--ink); }
+.stepper { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.group > .row:has(.stepper) { padding: 10px 12px 10px 16px; }
+.stepper button { width: 36px; height: 36px; border-radius: 999px; border: none; background: var(--accent-soft); color: var(--accent-ink); font-size: 20px; font-weight: 600; display: flex; align-items: center; justify-content: center; padding: 0; }
+.stepper button:disabled { opacity: 0.35; }
+.stepper b { min-width: 30px; text-align: center; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
