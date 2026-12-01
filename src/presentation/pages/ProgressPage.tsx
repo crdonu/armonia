@@ -3,6 +3,7 @@ import { achievements, averageMinutes, lastWeeks, painWeekLabels, painWeeks, ses
 import { MONTH_NAMES } from '../../domain/dates';
 import { SportHeader } from '../components/SportHeader';
 import { IconCalendar, IconStar } from '../components/Icons';
+import { TrainingCalendar } from '../components/TrainingCalendar';
 
 export function ProgressPage() {
   const { data } = useStore();
@@ -44,6 +45,11 @@ export function ProgressPage() {
             <span className="meta">{avg !== null ? `${avg} min de media · tu objetivo es ${s.sessionMinutes}` : `Tu objetivo es ${s.sessionMinutes} min por sesión`}</span>
           </span>
         </div>
+
+        <section className="section" aria-label="Tus entrenamientos">
+          <span className="pill green">Tus entrenamientos</span>
+          <TrainingCalendar sport={s} />
+        </section>
 
         <section className="section" aria-label="Logros">
           <span className="pill yellow">Logros ({got} de {badges.length})</span>
