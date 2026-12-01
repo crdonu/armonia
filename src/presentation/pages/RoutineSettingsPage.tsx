@@ -144,9 +144,6 @@ export function RoutineSettingsPage() {
             <div className="row"><span>Sesiones por semana</span>
               <Stepper label="sesiones por semana" value={s.weeklyGoal} min={1} max={7} step={1} onChange={(v) => run(setGoals(v, s.sessionMinutes))} />
             </div>
-            <div className="row"><span>Minutos por sesión</span>
-              <Stepper label="minutos por sesión" value={s.sessionMinutes} min={15} max={180} step={5} onChange={(v) => run(setGoals(s.weeklyGoal, v))} />
-            </div>
           </div>
         </section>
       </main>

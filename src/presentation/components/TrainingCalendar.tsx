@@ -70,8 +70,8 @@ function AddPast({ date, sport, hasSessions }: { date: string; sport: SportData;
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [dayId, setDayId] = useState(sport.days[0].id);
-  const [minutes, setMinutes] = useState(sport.sessionMinutes || 60);
-  const [other, setOther] = useState(!DURATIONS.includes(sport.sessionMinutes || 60));
+  const [minutes, setMinutes] = useState(60);
+  const [other, setOther] = useState(false);
 
   if (!open) {
     return (

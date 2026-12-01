@@ -59,8 +59,6 @@ export function RoutinePage() {
   }
 
   const elapsedSec = active ? Math.max(0, Math.floor((now - Date.parse(active.start)) / 1000)) : 0;
-  const elapsed = Math.floor(elapsedSec / 60);
-  const goal = Math.max(1, sport.sessionMinutes);
   const doneIds = new Set(active?.logs.map((l) => l.exerciseId) ?? []);
   const doneCount = day.exercises.filter((e) => doneIds.has(e.id)).length;
   const startTime = active ? new Date(active.start).toLocaleTimeString('es-ES', { hour: 'numeric', minute: '2-digit' }) : '';
@@ -91,10 +89,6 @@ export function RoutinePage() {
               <button className="pill-btn" onClick={() => { if (window.confirm('¿Terminar la sesión de hoy?')) run(finishSession()); }}>Terminar</button>
             </div>
             <div className="stopwatch" role="timer" aria-label="Tiempo de entreno">{clock(elapsedSec)}</div>
-            <div className="bar-row">
-              <div className="bar"><div style={{ width: `${Math.min(100, (elapsed / goal) * 100)}%` }} /></div>
-              <span>{elapsed} de {goal} min</span>
-            </div>
           </div>
         ) : (
           <div className="session">

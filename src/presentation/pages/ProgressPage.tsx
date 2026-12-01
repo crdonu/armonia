@@ -1,6 +1,6 @@
 import { useStore } from '../state/AppStore';
 import { achievements, averageMinutes, lastWeeks, painWeekLabels, painWeeks, sessionsThisMonth, sessionsThisWeek, streak } from '../../application/progress';
-import { MONTH_NAMES } from '../../domain/dates';
+import { MONTH_NAMES, prettyDuration } from '../../domain/dates';
 import { SportHeader } from '../components/SportHeader';
 import { IconCalendar, IconStar } from '../components/Icons';
 import { TrainingCalendar } from '../components/TrainingCalendar';
@@ -42,7 +42,7 @@ export function ProgressPage() {
           <span className="num" aria-hidden="true"><IconCalendar s={20} /></span>
           <span className="body">
             <span className="t">{month} {month === 1 ? 'sesión' : 'sesiones'} en {MONTH_NAMES[new Date().getMonth()]}</span>
-            <span className="meta">{avg !== null ? `${avg} min de media · tu objetivo es ${s.sessionMinutes}` : `Tu objetivo es ${s.sessionMinutes} min por sesión`}</span>
+            <span className="meta">{avg !== null ? `${prettyDuration(avg)} de media por entreno` : 'Aún no hay entrenos terminados'}</span>
           </span>
         </div>
 
