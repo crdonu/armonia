@@ -277,7 +277,7 @@ textarea.input { height: auto; min-height: 84px; padding: 14px 16px; resize: ver
 .plain-line { flex: 1; min-width: 0; border: none; background: transparent; font-size: 16px; padding: 8px 0; color: var(--ink); }
 .plain-line:focus { outline: none; }
 .add-line { align-self: flex-start; border: none; background: none; color: var(--accent-ink); font-size: 14px; font-weight: 600; padding: 12px 0 2px; }
-.event-card { background: var(--lilac-soft); box-shadow: none; cursor: pointer; }
-.event-card .ev-icon { width: 34px; height: 34px; border-radius: 999px; background: #fff; color: var(--lilac-ink); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.event-card .t { color: var(--lilac-ink); }
-.event-card .meta { color: var(--lilac-ink); opacity: 0.8; }
+.event-card { cursor: pointer; }
+.event-card .ev-icon { width: 34px; height: 34px; border-radius: 999px; background: var(--field); color: var(--ink); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.event-card .t { color: var(--ink); }
+.event-card .meta { color: var(--muted); }
