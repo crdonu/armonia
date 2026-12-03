@@ -1,11 +1,11 @@
 // Casos de uso de Planificación. Cada función recibe los datos y devuelve los datos nuevos.
-import type { AppData, Priority, Task } from '../domain/entities';
+import type { AppData, CheckItem, Priority, Task } from '../domain/entities';
 import { minutesOf } from '../domain/dates';
 import { newId } from './data';
 
 export interface TaskPartInput {
   title: string;
-  date: string;
+  date: string | null; // null = sin día todavía
   time: string | null;
   duration: number | null;
 }
@@ -14,6 +14,8 @@ export interface NewTaskInput extends TaskPartInput {
   priority: Priority;
   /** Partes extra, cada una con su día y hora. */
   parts: TaskPartInput[];
+  /** Lista con casillas (solo en la tarea principal). */
+  checklist?: CheckItem[];
 }
 
 export function addTask(input: NewTaskInput) {
@@ -31,6 +33,7 @@ export function addTask(input: NewTaskInput) {
       priority: input.priority,
       done: false,
       group: total > 1 ? { id: groupId, name, index: i + 1, total } : null,
+      ...(i === 0 && input.checklist?.length ? { checklist: input.checklist } : {}),
     }));
     return { ...d, tasks: [...d.tasks, ...tasks] };
   };
@@ -90,10 +93,29 @@ export function tasksOfDay(d: AppData, date: string): Record<Moment, Task[]> {
 }
 
 /** Tareas sin hacer de días anteriores a hoy. Se quedan en su día; solo se avisan. */
-export function overdueTasks(d: AppData, today: string): Task[] {
-  return d.tasks.filter((t) => !t.done && t.date < today).sort((a, b) => a.date.localeCompare(b.date));
+export function overdueTasks(d: AppData, today: string): (Task & { date: string })[] {
+  return d.tasks.filter((t): t is Task & { date: string } => !t.done && t.date !== null && t.date < today).sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export function datesWithTasks(d: AppData): Set<string> {
-  return new Set(d.tasks.map((t) => t.date));
+  return new Set(d.tasks.flatMap((t) => (t.date ? [t.date] : [])));
+}
+
+/** Tareas que aún no tienen día: primero las pendientes, por prioridad. */
+export function undatedTasks(d: AppData): Task[] {
+  const rank = { alta: 0, media: 1, baja: 2 } as const;
+  return d.tasks
+    .filter((t) => t.date === null)
+    .sort((a, b) => Number(a.done) - Number(b.done) || rank[a.priority] - rank[b.priority]);
+}
+
+// ---------- Lista con casillas dentro de una tarea ----------
+
+export function setChecklist(id: string, checklist: CheckItem[]) {
+  return (d: AppData): AppData => ({ ...d, tasks: d.tasks.map((t) => (t.id === id ? { ...t, checklist } : t)) });
+}
+
+export function checklistProgress(t: Task): { done: number; total: number } | null {
+  const items = (t.checklist ?? []).filter((c) => c.text.trim());
+  return items.length ? { done: items.filter((c) => c.done).length, total: items.length } : null;
 }

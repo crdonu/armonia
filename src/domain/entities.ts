@@ -11,15 +11,22 @@ export interface TaskGroup {
   total: number;
 }
 
+export interface CheckItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
 export interface Task {
   id: string;
   title: string;
-  date: string; // AAAA-MM-DD
+  date: string | null; // AAAA-MM-DD, o null si aún no tiene día
   time: string | null; // HH:MM, o null si aún no tiene hora
   duration: number | null; // minutos
   priority: Priority;
   done: boolean;
   group: TaskGroup | null;
+  checklist?: CheckItem[]; // lista opcional con casillas
 }
 
 export type ZoneState = 'bien' | 'molestia' | 'dolor';

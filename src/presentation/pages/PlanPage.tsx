@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useStore } from '../state/AppStore';
-import { datesWithTasks, overdueTasks, tasksOfDay, toggleDone, updateTask, type Moment } from '../../application/planning';
+import { checklistProgress, datesWithTasks, overdueTasks, tasksOfDay, toggleDone, undatedTasks, updateTask, type Moment } from '../../application/planning';
 import { MONTH_SHORT, WEEK_LETTERS, dayName, dayNumber, fromISO, prettyDuration, prettyTime, shortDate, todayISO, weekDays } from '../../domain/dates';
 import type { Task } from '../../domain/entities';
 import { CalendarDialog } from '../components/CalendarDialog';
@@ -24,6 +24,9 @@ export function PlanPage() {
   const [calendar, setCalendar] = useState(false);
   const [closed, setClosed] = useState<Set<Moment>>(new Set());
   const [showOverdue, setShowOverdue] = useState(false);
+  const [undatedClosed, setUndatedClosed] = useState(false);
+  const [scheduling, setScheduling] = useState<string | null>(null);
+  const undated = undatedTasks(data);
 
   const groups = tasksOfDay(data, day);
   const marked = datesWithTasks(data);
@@ -81,6 +84,18 @@ export function PlanPage() {
           </div>
         )}
 
+        {undated.length > 0 && (
+          <section className="section" aria-label="Pendientes sin fecha">
+            <button className={`pill green ${undatedClosed ? 'closed' : ''}`} onClick={() => setUndatedClosed((v) => !v)} aria-expanded={!undatedClosed}>
+              Pendientes sin fecha ({undated.filter((t) => !t.done).length})<IconChevronDown />
+            </button>
+            {!undatedClosed && undated.map((t) => (
+              <TaskCard key={t.id} task={t} onOpen={() => navigate(`/plan/tarea/${t.id}`)} onToggle={() => run(toggleDone(t.id))}
+                onSchedule={t.done ? undefined : () => setScheduling(t.id)} />
+            ))}
+          </section>
+        )}
+
         {MOMENTS.map((m) => {
           const list = groups[m.key];
           if (m.key === 'sinHora' && !list.length) return null;
@@ -98,6 +113,11 @@ export function PlanPage() {
         })}
       </main>
 
+      {scheduling && (
+        <CalendarDialog selected={day} marked={marked} title="¿Qué día lo haces?" onClose={() => setScheduling(null)}
+          onPick={(iso) => { run(updateTask(scheduling, { date: iso })); setScheduling(null); setDay(iso); }} />
+      )}
+
       {calendar && (
         <CalendarDialog selected={day} marked={marked} onClose={() => setCalendar(false)} onPick={(iso) => { setDay(iso); setCalendar(false); }} />
       )}
@@ -105,12 +125,14 @@ export function PlanPage() {
   );
 }
 
-function TaskCard({ task: t, onOpen, onToggle }: { task: Task; onOpen: () => void; onToggle: () => void }) {
+function TaskCard({ task: t, onOpen, onToggle, onSchedule }: { task: Task; onOpen: () => void; onToggle: () => void; onSchedule?: () => void }) {
   const meta: string[] = [];
   if (t.time) meta.push(prettyTime(t.time));
-  else meta.push('Toca para ponerle hora');
+  else if (t.date) meta.push('Toca para ponerle hora');
   if (t.duration) meta.push(prettyDuration(t.duration));
   if (t.group) meta.push(t.group.index === 1 ? `1 de ${t.group.total}` : `${t.group.index} de ${t.group.total} · ${t.group.name}`);
+  const list = checklistProgress(t);
+  if (list) meta.push(`☑ ${list.done} de ${list.total}`);
   return (
     <div className="row-card">
       <button onClick={onOpen} style={{ all: 'unset', flex: 1, minWidth: 0, cursor: 'pointer' }} aria-label={`Abrir «${t.title}»`}>
@@ -119,6 +141,7 @@ function TaskCard({ task: t, onOpen, onToggle }: { task: Task; onOpen: () => voi
           <span className="meta"><span className={`prio ${t.priority}`}>{t.priority}</span>{meta.join(' · ')}</span>
         </span>
       </button>
+      {onSchedule && <button className="small-btn" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)', flexShrink: 0 }} onClick={onSchedule}>Poner día</button>}
       <button className={`check ${t.done ? 'on' : ''}`} onClick={onToggle} aria-label={t.done ? 'Marcar como no hecha' : 'Marcar como hecha'} aria-pressed={t.done}>
         {t.done && <IconCheck />}
       </button>

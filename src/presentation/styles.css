@@ -269,3 +269,11 @@ textarea.input { height: auto; min-height: 84px; padding: 14px 16px; resize: ver
 .stepper b { min-width: 30px; text-align: center; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sets-grid.hand { grid-template-columns: 54px minmax(0, 1fr) 58px minmax(0, 1fr); }
 .sets-grid .tot { font-size: 14px; font-weight: 600; color: var(--accent-ink); text-align: center; white-space: nowrap; }
+.checklist { background: var(--card); border-radius: 18px; box-shadow: var(--shadow); padding: 6px 12px 10px; display: flex; flex-direction: column; }
+.check-row { display: flex; align-items: center; gap: 10px; min-height: 52px; border-bottom: 1px solid var(--line); }
+.check-row .check { width: 26px; height: 26px; }
+.check-row .mini { width: 30px; height: 30px; background: transparent; color: var(--faint); }
+.check-row.done .plain-line { color: var(--faint); text-decoration: line-through; }
+.plain-line { flex: 1; min-width: 0; border: none; background: transparent; font-size: 16px; padding: 8px 0; color: var(--ink); }
+.plain-line:focus { outline: none; }
+.add-line { align-self: flex-start; border: none; background: none; color: var(--accent-ink); font-size: 14px; font-weight: 600; padding: 12px 0 2px; }

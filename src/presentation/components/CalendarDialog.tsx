@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { MONTH_NAMES, WEEK_LETTERS, fromISO, monthGrid, todayISO } from '../../domain/dates';
 import { IconChevronLeft, IconChevronRight } from './Icons';
 
-export function CalendarDialog({ selected, marked, onPick, onClose }: {
+export function CalendarDialog({ selected, marked, onPick, onClose, title }: {
+  title?: string;
   selected: string;
   marked: Set<string>;
   onPick: (iso: string) => void;
@@ -25,7 +26,8 @@ export function CalendarDialog({ selected, marked, onPick, onClose }: {
 
   return (
     <div className="scrim" onClick={onClose}>
-      <section className="dialog" role="dialog" aria-modal="true" aria-label="Elegir día" onClick={(e) => e.stopPropagation()}>
+      <section className="dialog" role="dialog" aria-modal="true" aria-label={title ?? "Elegir día"} onClick={(e) => e.stopPropagation()}>
+        {title && <h2 className="sheet-title" style={{ fontSize: 24 }}>{title}</h2>}
         <div className="cal-head">
           <span>{MONTH_NAMES[ym.m]} {ym.y}</span>
           <button className="icon-btn" aria-label="Mes anterior" onClick={() => shift(-1)}><IconChevronLeft /></button>
