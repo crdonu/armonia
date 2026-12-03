@@ -8,12 +8,26 @@ import type { CheckItem, Priority } from '../../domain/entities';
 import { IconCheck, IconClose } from '../components/Icons';
 
 const DURATIONS = [10, 15, 30, 60];
-const EVENT_DURATIONS = [30, 60, 120, 240];
 const PRIORITIES: { key: Priority; label: string }[] = [
   { key: 'alta', label: 'Alta' },
   { key: 'media', label: 'Media' },
   { key: 'baja', label: 'Baja' },
 ];
+
+/** "17:00" + 240 → "21:00" (da la vuelta a medianoche). */
+function addMinutes(time: string, minutes: number): string {
+  const [h, m] = time.split(':').map(Number);
+  const total = (((h * 60 + m + minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/** Minutos de una hora a otra; si la de fin es antes, se entiende que acaba al día siguiente. */
+function minutesBetween(start: string, end: string): number {
+  const [h1, m1] = start.split(':').map(Number);
+  const [h2, m2] = end.split(':').map(Number);
+  const diff = h2 * 60 + m2 - (h1 * 60 + m1);
+  return diff > 0 ? diff : diff + 1440;
+}
 
 export function TaskFormPage() {
   const { data, run } = useStore();
@@ -29,6 +43,8 @@ export function TaskFormPage() {
   const [noTime, setNoTime] = useState(editing ? editing.time === null : false);
   const [time, setTime] = useState(editing?.time ?? '09:00');
   const [duration, setDuration] = useState<number | null>(editing ? editing.duration : null);
+  // Eventos: hora de fin (la duración se calcula sola).
+  const [end, setEnd] = useState(() => addMinutes(editing?.time ?? '09:00', editing?.duration ? editing.duration : 60));
   const [otherDuration, setOtherDuration] = useState(editing?.duration != null && !DURATIONS.includes(editing.duration));
   const [priority, setPriority] = useState<Priority>(editing?.priority ?? 'media');
   const [parts, setParts] = useState<TaskPartInput[]>([]);
@@ -43,15 +59,15 @@ export function TaskFormPage() {
 
   const back = (day: string | null) => navigate(!day || day === todayISO() ? '/plan' : `/plan?dia=${day}`);
   const finalDate = noDate && !isEvent ? null : date;
-  const durations = isEvent ? EVENT_DURATIONS : DURATIONS;
 
   const save = () => {
     const t = finalDate === null || noTime ? null : time;
     const clean = list.filter((c) => c.text.trim()); // si es evento, la lista se guarda pero no se enseña
+    const dur = isEvent ? (t ? minutesBetween(t, end) : null) : duration;
     if (editing) {
-      run(updateTask(editing.id, { title: title.trim(), date: finalDate, time: t, duration, priority, checklist: clean, event: isEvent }));
+      run(updateTask(editing.id, { title: title.trim(), date: finalDate, time: t, duration: dur, priority, checklist: clean, event: isEvent }));
     } else {
-      run(addTask({ title, date: finalDate, time: t, duration, priority, parts: isEvent ? [] : parts, checklist: isEvent ? [] : clean, event: isEvent }));
+      run(addTask({ title, date: finalDate, time: t, duration: dur, priority, parts: isEvent ? [] : parts, checklist: isEvent ? [] : clean, event: isEvent }));
     }
     back(finalDate);
   };
@@ -86,11 +102,18 @@ export function TaskFormPage() {
             <button type="button" role="switch" aria-checked={noDate} aria-label="Sin día todavía" className={`switch ${noDate ? 'on' : ''}`} onClick={() => setNoDate(!noDate)}><span /></button>
           </div>}
           {finalDate !== null && <label className="row"><span>Día</span><input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Día" /></label>}
-          {finalDate !== null && !noTime && <label className="row"><span>Hora</span><input type="time" value={time} onChange={(e) => e.target.value && setTime(e.target.value)} aria-label="Hora" /></label>}
-          <div className="col">
+          {finalDate !== null && !noTime && !isEvent && <label className="row"><span>Hora</span><input type="time" value={time} onChange={(e) => e.target.value && setTime(e.target.value)} aria-label="Hora" /></label>}
+          {isEvent && !noTime && (
+            <>
+              <label className="row"><span>Empieza</span><input type="time" value={time} aria-label="Hora de inicio"
+                onChange={(e) => { if (!e.target.value) return; setEnd(addMinutes(e.target.value, minutesBetween(time, end))); setTime(e.target.value); }} /></label>
+              <label className="row"><span>Termina</span><input type="time" value={end} aria-label="Hora de fin" onChange={(e) => e.target.value && setEnd(e.target.value)} /></label>
+            </>
+          )}
+          {!isEvent && <div className="col">
             <span>Duración</span>
             <div className="chips">
-              {durations.map((m) => (
+              {DURATIONS.map((m) => (
                 <button key={m} type="button" className={`chip ${!otherDuration && duration === m ? 'on' : ''}`} aria-pressed={!otherDuration && duration === m}
                   onClick={() => { setOtherDuration(false); setDuration(duration === m && !otherDuration ? null : m); }}>{prettyDuration(m)}</button>
               ))}
@@ -103,7 +126,7 @@ export function TaskFormPage() {
                   value={duration ?? ''} onChange={(e) => setDuration(e.target.value ? Math.max(1, Number(e.target.value)) : null)} /> minutos
               </label>
             )}
-          </div>
+          </div>}
           {!isEvent && <div className="col">
             <span>Prioridad</span>
             <div className="chips">
