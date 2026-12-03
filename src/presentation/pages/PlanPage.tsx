@@ -5,7 +5,7 @@ import { checklistProgress, datesWithTasks, overdueTasks, tasksOfDay, toggleDone
 import { MONTH_SHORT, WEEK_LETTERS, dayName, dayNumber, fromISO, prettyDuration, prettyTime, shortDate, todayISO, weekDays } from '../../domain/dates';
 import type { Task } from '../../domain/entities';
 import { CalendarDialog } from '../components/CalendarDialog';
-import { IconAlert, IconCheck, IconChevronDown, IconGear, IconPlus } from '../components/Icons';
+import { IconAlert, IconCalendar, IconCheck, IconChevronDown, IconGear, IconPlus } from '../components/Icons';
 
 const MOMENTS: { key: Moment; label: string; icon: string; empty: string }[] = [
   { key: 'sinHora', label: 'Sin hora todavía', icon: '◷', empty: '' },
@@ -107,7 +107,9 @@ export function PlanPage() {
               </button>
               {!isClosed && (list.length === 0
                 ? <Link to={`/plan/nueva?dia=${day}`} className="empty"><span>{m.empty}</span><span className="plus">+</span></Link>
-                : list.map((t) => <TaskCard key={t.id} task={t} onOpen={() => navigate(`/plan/tarea/${t.id}`)} onToggle={() => run(toggleDone(t.id))} />))}
+                : list.map((t) => (t.event
+                  ? <EventCard key={t.id} task={t} onOpen={() => navigate(`/plan/tarea/${t.id}`)} />
+                  : <TaskCard key={t.id} task={t} onOpen={() => navigate(`/plan/tarea/${t.id}`)} onToggle={() => run(toggleDone(t.id))} />)))}
             </section>
           );
         })}
@@ -147,4 +149,26 @@ function TaskCard({ task: t, onOpen, onToggle, onSchedule }: { task: Task; onOpe
       </button>
     </div>
   );
+}
+
+/** Un evento: ocupa su hora pero no se marca como hecho. */
+function EventCard({ task: t, onOpen }: { task: Task; onOpen: () => void }) {
+  const end = t.time && t.duration ? endTime(t.time, t.duration) : null;
+  const meta = [t.time ? (end ? `${prettyTime(t.time)} – ${prettyTime(end)}` : prettyTime(t.time)) : 'Sin hora', t.duration ? prettyDuration(t.duration) : '']
+    .filter(Boolean).join(' · ');
+  return (
+    <button className="row-card event-card" onClick={onOpen} aria-label={`Evento «${t.title}»`}>
+      <span className="ev-icon" aria-hidden="true"><IconCalendar s={18} /></span>
+      <span className="body">
+        <span className="t">{t.title}</span>
+        <span className="meta">{meta}</span>
+      </span>
+    </button>
+  );
+}
+
+function endTime(time: string, minutes: number): string {
+  const [h, m] = time.split(':').map(Number);
+  const total = (h * 60 + m + minutes) % (24 * 60);
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }

@@ -16,6 +16,8 @@ export interface NewTaskInput extends TaskPartInput {
   parts: TaskPartInput[];
   /** Lista con casillas (solo en la tarea principal). */
   checklist?: CheckItem[];
+  /** Evento en vez de tarea: no se marca como hecho. */
+  event?: boolean;
 }
 
 export function addTask(input: NewTaskInput) {
@@ -34,6 +36,7 @@ export function addTask(input: NewTaskInput) {
       done: false,
       group: total > 1 ? { id: groupId, name, index: i + 1, total } : null,
       ...(i === 0 && input.checklist?.length ? { checklist: input.checklist } : {}),
+      ...(input.event ? { event: true } : {}),
     }));
     return { ...d, tasks: [...d.tasks, ...tasks] };
   };
@@ -94,7 +97,7 @@ export function tasksOfDay(d: AppData, date: string): Record<Moment, Task[]> {
 
 /** Tareas sin hacer de días anteriores a hoy. Se quedan en su día; solo se avisan. */
 export function overdueTasks(d: AppData, today: string): (Task & { date: string })[] {
-  return d.tasks.filter((t): t is Task & { date: string } => !t.done && t.date !== null && t.date < today).sort((a, b) => a.date.localeCompare(b.date));
+  return d.tasks.filter((t): t is Task & { date: string } => !t.event && !t.done && t.date !== null && t.date < today).sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export function datesWithTasks(d: AppData): Set<string> {
@@ -105,7 +108,7 @@ export function datesWithTasks(d: AppData): Set<string> {
 export function undatedTasks(d: AppData): Task[] {
   const rank = { alta: 0, media: 1, baja: 2 } as const;
   return d.tasks
-    .filter((t) => t.date === null)
+    .filter((t) => t.date === null && !t.event)
     .sort((a, b) => Number(a.done) - Number(b.done) || rank[a.priority] - rank[b.priority]);
 }
 

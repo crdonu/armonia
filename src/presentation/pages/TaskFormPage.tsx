@@ -8,6 +8,7 @@ import type { CheckItem, Priority } from '../../domain/entities';
 import { IconCheck, IconClose } from '../components/Icons';
 
 const DURATIONS = [10, 15, 30, 60];
+const EVENT_DURATIONS = [30, 60, 120, 240];
 const PRIORITIES: { key: Priority; label: string }[] = [
   { key: 'alta', label: 'Alta' },
   { key: 'media', label: 'Media' },
@@ -21,6 +22,7 @@ export function TaskFormPage() {
   const [params] = useSearchParams();
   const editing = id ? data.tasks.find((t) => t.id === id) : undefined;
 
+  const [isEvent, setIsEvent] = useState(editing ? !!editing.event : params.get('tipo') === 'evento');
   const [title, setTitle] = useState(editing?.title ?? '');
   const [noDate, setNoDate] = useState(editing ? editing.date === null : params.get('sinfecha') === '1');
   const [date, setDate] = useState(editing?.date ?? params.get('dia') ?? todayISO());
@@ -40,15 +42,16 @@ export function TaskFormPage() {
   }
 
   const back = (day: string | null) => navigate(!day || day === todayISO() ? '/plan' : `/plan?dia=${day}`);
-  const finalDate = noDate ? null : date;
+  const finalDate = noDate && !isEvent ? null : date;
+  const durations = isEvent ? EVENT_DURATIONS : DURATIONS;
 
   const save = () => {
-    const t = noDate || noTime ? null : time;
-    const clean = list.filter((c) => c.text.trim());
+    const t = finalDate === null || noTime ? null : time;
+    const clean = list.filter((c) => c.text.trim()); // si es evento, la lista se guarda pero no se enseña
     if (editing) {
-      run(updateTask(editing.id, { title: title.trim(), date: finalDate, time: t, duration, priority, checklist: clean }));
+      run(updateTask(editing.id, { title: title.trim(), date: finalDate, time: t, duration, priority, checklist: clean, event: isEvent }));
     } else {
-      run(addTask({ title, date: finalDate, time: t, duration, priority, parts, checklist: clean }));
+      run(addTask({ title, date: finalDate, time: t, duration, priority, parts: isEvent ? [] : parts, checklist: isEvent ? [] : clean, event: isEvent }));
     }
     back(finalDate);
   };
@@ -65,24 +68,29 @@ export function TaskFormPage() {
   return (
     <div className="page" style={{ paddingBottom: 40 }}>
       <div className="topbar">
-        <h2 className="sheet-title" style={{ flex: 1 }}>{editing ? 'Tarea' : 'Nueva tarea'}</h2>
+        <h2 className="sheet-title" style={{ flex: 1 }}>{isEvent ? (editing ? 'Evento' : 'Nuevo evento') : (editing ? 'Tarea' : 'Nueva tarea')}</h2>
         <button className="round-btn" aria-label="Cerrar sin guardar" onClick={() => back(editing ? editing.date : finalDate)}><IconClose /></button>
       </div>
 
       <div className="stack" style={{ gap: 16 }}>
-        <input className="input" placeholder="¿Qué vas a hacer?" aria-label="Nombre de la tarea" value={title} autoFocus={!editing} onChange={(e) => setTitle(e.target.value)} />
+        <div className="seg" role="group" aria-label="Tarea o evento" style={{ alignSelf: 'flex-start' }}>
+          <button type="button" className={!isEvent ? 'on' : ''} aria-pressed={!isEvent} onClick={() => setIsEvent(false)}>Tarea</button>
+          <button type="button" className={isEvent ? 'on' : ''} aria-pressed={isEvent} onClick={() => setIsEvent(true)}>Evento</button>
+        </div>
+        {isEvent && <p className="hint" style={{ margin: '-6px 0 0', fontSize: 13 }}>Algo con hora que no hay que marcar como hecho, como una clase o una cita.</p>}
+        <input className="input" placeholder={isEvent ? '¿Qué tienes?' : '¿Qué vas a hacer?'} aria-label="Nombre" value={title} autoFocus={!editing} onChange={(e) => setTitle(e.target.value)} />
 
         <div className="group">
-          <div className="row">
+          {!isEvent && <div className="row">
             <span>Sin día todavía</span>
             <button type="button" role="switch" aria-checked={noDate} aria-label="Sin día todavía" className={`switch ${noDate ? 'on' : ''}`} onClick={() => setNoDate(!noDate)}><span /></button>
-          </div>
-          {!noDate && <label className="row"><span>Día</span><input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Día" /></label>}
-          {!noDate && !noTime && <label className="row"><span>Hora</span><input type="time" value={time} onChange={(e) => e.target.value && setTime(e.target.value)} aria-label="Hora" /></label>}
+          </div>}
+          {finalDate !== null && <label className="row"><span>Día</span><input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Día" /></label>}
+          {finalDate !== null && !noTime && <label className="row"><span>Hora</span><input type="time" value={time} onChange={(e) => e.target.value && setTime(e.target.value)} aria-label="Hora" /></label>}
           <div className="col">
             <span>Duración</span>
             <div className="chips">
-              {DURATIONS.map((m) => (
+              {durations.map((m) => (
                 <button key={m} type="button" className={`chip ${!otherDuration && duration === m ? 'on' : ''}`} aria-pressed={!otherDuration && duration === m}
                   onClick={() => { setOtherDuration(false); setDuration(duration === m && !otherDuration ? null : m); }}>{prettyDuration(m)}</button>
               ))}
@@ -96,15 +104,15 @@ export function TaskFormPage() {
               </label>
             )}
           </div>
-          <div className="col">
+          {!isEvent && <div className="col">
             <span>Prioridad</span>
             <div className="chips">
               {PRIORITIES.map((p) => (
                 <button key={p.key} type="button" className={`chip p ${p.key} ${priority === p.key ? 'on' : ''}`} aria-pressed={priority === p.key} onClick={() => setPriority(p.key)}>{p.label}</button>
               ))}
             </div>
-          </div>
-          {!noDate && (
+          </div>}
+          {finalDate !== null && (
             <div className="row">
               <span>Sin hora por ahora</span>
               <button type="button" role="switch" aria-checked={noTime} aria-label="Sin hora por ahora" className={`switch ${noTime ? 'on' : ''}`} onClick={() => setNoTime(!noTime)}><span /></button>
@@ -112,7 +120,7 @@ export function TaskFormPage() {
           )}
         </div>
 
-        <Checklist items={list} onChange={changeList} />
+        {!isEvent && <Checklist items={list} onChange={changeList} />}
 
         {editing?.group && (
           <p className="hint" style={{ fontSize: 14 }}>
@@ -120,7 +128,7 @@ export function TaskFormPage() {
           </p>
         )}
 
-        {!editing && !noDate && (
+        {!editing && !isEvent && finalDate !== null && (
           <div className="section">
             <span className="pill grey">Más partes ({parts.length})</span>
             <p className="hint">Para tareas que se hacen en dos momentos, como poner una lavadora y tenderla.</p>
@@ -149,8 +157,8 @@ export function TaskFormPage() {
         )}
 
         <button className="btn" disabled={!title.trim()} onClick={save}>Guardar</button>
-        {editing && <button className="btn ghost" onClick={remove}>Borrar tarea</button>}
-        {!editing && <p className="hint" style={{ textAlign: 'center' }}>{noDate ? 'Sin día todavía' : `${longDate(date)}${noTime ? ' · sin hora' : ''}`}</p>}
+        {editing && <button className="btn ghost" onClick={remove}>{isEvent ? 'Borrar evento' : 'Borrar tarea'}</button>}
+        {!editing && <p className="hint" style={{ textAlign: 'center' }}>{finalDate === null ? 'Sin día todavía' : `${longDate(date)}${noTime ? ' · sin hora' : ''}`}</p>}
       </div>
     </div>
   );

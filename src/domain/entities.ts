@@ -27,6 +27,7 @@ export interface Task {
   done: boolean;
   group: TaskGroup | null;
   checklist?: CheckItem[]; // lista opcional con casillas
+  event?: boolean; // evento: ocupa su hora pero no se marca como hecho
 }
 
 export type ZoneState = 'bien' | 'molestia' | 'dolor';
