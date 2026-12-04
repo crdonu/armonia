@@ -1,4 +1,4 @@
-const SUGGESTED = ['🛒', '🍎', '🏠', '💡', '💧', '🔥', '📱', '💊', '🩺', '❤️‍🩹', '💪', '🚌', '🚗', '⛽', '🎉', '🎬', '🍽️', '☕', '👕', '💇', '🎁', '📚', '✈️', '🐶', '🧾', '💰', '🐷'];
+const SUGGESTED = ['🛒', '🍎', '🏠', '💡', '💧', '🔥', '📱', '💊', '🩺', '❤️‍🩹', '💪', '🚌', '🚗', '⛽', '🎉', '🎬', '🍽️', '☕', '👕', '💇', '🎁', '📚', '✈️', '🐶', '🧾', '💰', '🐷', '🤖'];
 
 /** Elegir un emoji para un sobre: toca uno de la lista (tocar el elegido lo quita). */
 export function EmojiPicker({ value, onChange }: { value: string; onChange: (emoji: string) => void }) {
