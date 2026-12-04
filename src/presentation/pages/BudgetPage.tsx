@@ -8,6 +8,7 @@ import type { Envelope } from '../../domain/entities';
 import { IconChevronLeft, IconChevronRight } from '../components/Icons';
 import { EmojiPicker } from '../components/EmojiPicker';
 import { IncomeSection } from '../components/IncomeSection';
+import { BudgetTabs } from '../components/BudgetTabs';
 
 export const monthName = (month: string) => MONTH_NAMES[Number(month.slice(5, 7)) - 1];
 
@@ -26,6 +27,7 @@ export function BudgetPage() {
 
   return (
     <div className="page">
+      <BudgetTabs />
       <div className="title-row" style={{ alignItems: 'center' }}>
         <h1 className="serif" style={{ textTransform: 'capitalize' }}>{monthName(month)} <small className="year">{month.slice(0, 4)}</small></h1>
         <div style={{ display: 'flex', gap: 6 }}>

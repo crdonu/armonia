@@ -10,6 +10,7 @@ import { RoutinePage } from './pages/RoutinePage';
 import { ExercisePage } from './pages/ExercisePage';
 import { PastSessionPage } from './pages/PastSessionPage';
 import { BudgetPage } from './pages/BudgetPage';
+import { BudgetStatsPage } from './pages/BudgetStatsPage';
 import { EnvelopePage } from './pages/EnvelopePage';
 import { ProgressPage } from './pages/ProgressPage';
 import { RoutineSettingsPage } from './pages/RoutineSettingsPage';
@@ -45,6 +46,7 @@ export function App({ auth, repository, cloud }: { auth: AuthService; repository
             <Route path="/deporte/rutina" element={<RoutineSettingsPage />} />
             <Route path="/deporte/rutina/:dayId/:exId" element={<ExerciseFormPage />} />
             <Route path="/dinero" element={<BudgetPage />} />
+            <Route path="/dinero/analisis" element={<BudgetStatsPage />} />
             <Route path="/dinero/sobre/:month/:id" element={<EnvelopePage />} />
             <Route path="/ajustes" element={<SettingsPage cloud={cloud} onLogout={async () => { await auth.logout(); setLogged(false); }} />} />
             <Route path="*" element={<Navigate to="/plan" replace />} />
