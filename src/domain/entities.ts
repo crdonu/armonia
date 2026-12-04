@@ -61,6 +61,7 @@ export interface SetEntry {
 export interface ExerciseLog {
   exerciseId: string;
   name: string; // se guarda por si luego se cambia el nombre
+  substitute?: string; // si ese día se hizo otro ejercicio en su lugar, su nombre
   sets: SetEntry[];
   mode: WeightMode;
   zones: Record<string, ZoneState>;
@@ -76,6 +77,7 @@ export interface Session {
   end: string | null; // null = sesión en marcha
   logs: ExerciseLog[];
   general: { zones: Record<string, ZoneState>; note: string } | null;
+  notes?: string; // notas generales del entreno (no son molestias)
   manual?: boolean; // apuntado después, sin cronómetro
 }
 

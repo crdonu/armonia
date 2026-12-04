@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../state/AppStore';
-import { deleteSession, saveGeneralTo, sessionMinutes, setSessionMinutes } from '../../application/sport';
+import { deleteSession, saveGeneralTo, saveNotesTo, sessionMinutes, setSessionMinutes } from '../../application/sport';
 import { longDate, prettyDuration } from '../../domain/dates';
 import { ZoneRows } from '../components/ZoneRows';
 import { DURATIONS } from '../components/TrainingCalendar';
@@ -17,6 +17,7 @@ export function PastSessionPage() {
   const session = sport.sessions.find((x) => x.id === sessionId);
   const [general, setGeneral] = useState(session?.general ?? { zones: {}, note: '' });
   const [editTime, setEditTime] = useState(false);
+  const [notes, setNotes] = useState(session?.notes ?? '');
 
   if (!session) {
     return <div className="page"><p className="muted">Este entreno ya no existe.</p><Link to="/deporte/progreso" className="btn">Volver</Link></div>;
@@ -63,7 +64,7 @@ export function PastSessionPage() {
               <Link key={e.id} to={`/deporte/entreno/${session.id}/${e.id}`} className="row-card">
                 <span className={`num ${mine ? 'done' : ''}`} aria-hidden="true">{mine ? <IconCheck s={16} /> : i + 1}</span>
                 <span className="body">
-                  <span className="t">{e.name || 'Sin nombre'}</span>
+                  {mine?.substitute ? <span className="t"><s style={{ color: 'var(--faint)' }}>{e.name}</s> → {mine.substitute}</span> : <span className="t">{e.name || 'Sin nombre'}</span>}
                   <span className="meta">{[`${e.sets} × ${e.reps}`, e.muscle].filter(Boolean).join(' · ')}</span>
                 </span>
                 {mine && <span style={{ fontSize: 12, color: 'var(--p-baja)', textAlign: 'right', whiteSpace: 'pre-line' }}>{`hecho\n${lastText(mine)}`}</span>}
@@ -84,8 +85,14 @@ export function PastSessionPage() {
           {sport.zones.length
             ? <ZoneRows zones={sport.zones} value={general.zones} onChange={(zones) => { const g = { ...general, zones }; setGeneral(g); run(saveGeneralTo(session.id, g.zones, g.note)); }} />
             : <p className="hint" style={{ fontSize: 13 }}>Aún no has elegido zonas.</p>}
-          <input className="input small" placeholder="Nota (opcional)" aria-label="Nota general" value={general.note}
+          <input className="input small" placeholder="Nota sobre las molestias (opcional)" aria-label="Nota sobre las molestias" value={general.note}
             onChange={(e) => setGeneral({ ...general, note: e.target.value })} onBlur={() => run(saveGeneralTo(session.id, general.zones, general.note.trim()))} />
+        </section>
+
+        <section className="card" aria-label="Notas del entreno" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <span className="label-caps">Notas del entreno</span>
+          <textarea className="input" style={{ minHeight: 80 }} placeholder="Lo que quieras apuntar de ese día (opcional)" aria-label="Notas del entreno" value={notes}
+            onChange={(e) => setNotes(e.target.value)} onBlur={() => run(saveNotesTo(session.id, notes.trim()))} />
         </section>
 
         <button className="btn" onClick={back}>Listo</button>

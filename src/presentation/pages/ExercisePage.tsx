@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../state/AppStore';
-import { activeSession, formatKg, historyOf, maxKg, saveLog, saveLogTo, updateExerciseField } from '../../application/sport';
+import { activeSession, formatKg, historyOf, maxKg, saveLog, saveLogTo, substituteHistory, updateExerciseField } from '../../application/sport';
 import { shortDate } from '../../domain/dates';
 import type { Exercise, Session, SetEntry, SportData, WeightMode, ZoneState } from '../../domain/entities';
 import { ZoneRows } from '../components/ZoneRows';
@@ -44,7 +44,12 @@ function ExerciseScreen({ dayId, dayName, index, total, ex, past }: { dayId: str
   const target = past ?? activeSession(sport);
   const init = initialSets(sport, ex, target);
   const [sets, setSets] = useState<SetEntry[]>(init.sets);
-  const mode: WeightMode = ex.mode;
+  const mine = target?.logs.find((l) => l.exerciseId === ex.id);
+  // "Hoy hago otro": nombre del ejercicio que se hace en su lugar (null = el de la rutina).
+  const [sub, setSub] = useState<string | null>(mine?.substitute ?? null);
+  const [subName, setSubName] = useState(mine?.substitute ?? '');
+  const [subMode, setSubMode] = useState<WeightMode>(mine?.substitute ? mine.mode : ex.mode);
+  const mode: WeightMode = sub !== null ? subMode : ex.mode;
   const perHand = mode === 'mano';
   const [zones, setZones] = useState<Record<string, ZoneState>>(init.zones);
   const [note, setNote] = useState(init.note);
@@ -53,14 +58,26 @@ function ExerciseScreen({ dayId, dayName, index, total, ex, past }: { dayId: str
   const [allHistory, setAllHistory] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
 
-  const history = previous(sport, ex, target);
-  const prefilled = !target?.logs.some((l) => l.exerciseId === ex.id) && history.length > 0;
+  const history = sub
+    ? substituteHistory(sport, sub, target?.id).filter((h) => !target || h.date <= target.date)
+    : sub === null ? previous(sport, ex, target) : [];
+  const prefilled = !mine && history.length > 0 && sub === null;
+
+  /** Fija el ejercicio sustituto y, si ya se hizo otras veces, rellena con lo de la última. */
+  const pickSub = () => {
+    const name = subName.trim();
+    if (!name) return;
+    setSub(name);
+    const last = substituteHistory(sport, name, target?.id)[0]?.log;
+    if (last) { setSets(last.sets.map((s) => ({ ...s }))); setSubMode(last.mode); }
+  };
+  const cancelSub = () => { setSub(null); setSubName(''); setSets(init.sets); };
   const back = () => navigate(past ? `/deporte/entreno/${past.id}` : `/deporte?dia=${dayId}`);
 
   const setField = (i: number, patch: Partial<SetEntry>) => setSets((ss) => ss.map((s, j) => (j === i ? { ...s, ...patch } : s)));
 
   const save = () => {
-    const log = { exerciseId: ex.id, name: ex.name, sets, mode, zones, note: note.trim() };
+    const log = { exerciseId: ex.id, name: ex.name, sets, mode, zones, note: note.trim(), ...(sub ? { substitute: sub } : {}) };
     run(past ? saveLogTo(past.id, log) : saveLog(dayId, log));
     back();
   };
@@ -76,12 +93,34 @@ function ExerciseScreen({ dayId, dayName, index, total, ex, past }: { dayId: str
       </div>
 
       <main className="stack" style={{ gap: 18 }}>
-        <div className="ex-head" style={{ padding: '0 4px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <h1 className="serif">{ex.name || 'Sin nombre'}</h1>
-          <span className="muted" style={{ fontSize: 14 }}>{[`${ex.sets} × ${ex.reps}`, ex.muscle, ex.rest && `descanso ${ex.rest}`].filter(Boolean).join(' · ')}</span>
-        </div>
+        {sub === null ? (
+          <div className="ex-head" style={{ padding: '0 4px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <h1 className="serif">{ex.name || 'Sin nombre'}</h1>
+            <span className="muted" style={{ fontSize: 14 }}>{[`${ex.sets} × ${ex.reps}`, ex.muscle, ex.rest && `descanso ${ex.rest}`].filter(Boolean).join(' · ')}</span>
+            <button className="chip-btn" style={{ alignSelf: 'flex-start', marginTop: 6 }} onClick={() => setSub('')}>Hoy hago otro</button>
+          </div>
+        ) : (
+          <div className="ex-head" style={{ padding: '0 4px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span className="muted" style={{ fontSize: 14 }}>En vez de <s>{ex.name}</s>, solo {past ? 'ese día' : 'hoy'}. Tu rutina no cambia.</span>
+            {sub ? (
+              <h1 className="serif">{sub}</h1>
+            ) : (
+              <form style={{ display: 'flex', gap: 8 }} onSubmit={(e) => { e.preventDefault(); pickSub(); }}>
+                <input className="input" style={{ flex: 1 }} placeholder="¿Qué ejercicio haces?" aria-label="Ejercicio que haces en su lugar" value={subName} autoFocus onChange={(e) => setSubName(e.target.value)} />
+                <button className="chip-btn" type="submit" style={{ background: 'var(--accent)', color: '#fff', alignSelf: 'center' }} disabled={!subName.trim()}>Usar</button>
+              </form>
+            )}
+            {sub && (
+              <div className="seg" role="group" aria-label="Cómo se cuenta el peso" style={{ alignSelf: 'flex-start' }}>
+                <button className={subMode === 'mano' ? 'on' : ''} aria-pressed={subMode === 'mano'} onClick={() => setSubMode('mano')}>Por mano</button>
+                <button className={subMode === 'total' ? 'on' : ''} aria-pressed={subMode === 'total'} onClick={() => setSubMode('total')}>Total</button>
+              </div>
+            )}
+            <button className="chip-btn" style={{ alignSelf: 'flex-start' }} onClick={cancelSub}>Volver a {ex.name}</button>
+          </div>
+        )}
 
-        <div className="media">
+        {sub === null && <div className="media">
           <div className={`photo ${photo ? 'has' : ''}`}>
             {photo ? <img src={photo} alt={`Músculo que trabaja ${ex.name}`} onError={() => setPhotoFailed(true)} referrerPolicy="no-referrer" />
               : <><IconImage />{ex.photoUrl ? 'No se puede mostrar la foto' : 'Sin foto'}</>}
@@ -104,9 +143,9 @@ function ExerciseScreen({ dayId, dayName, index, total, ex, past }: { dayId: str
               </button>
             )}
           </div>
-        </div>
+        </div>}
 
-        <section className="card" aria-label="Series de hoy" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {sub !== '' && <section className="card" aria-label="Series de hoy" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span className="label-caps" style={{ flex: 1 }}>{past ? `El ${shortDate(past.date)}` : 'Hoy'}</span>
           </div>
@@ -129,14 +168,18 @@ function ExerciseScreen({ dayId, dayName, index, total, ex, past }: { dayId: str
             )}
           </div>
           {prefilled && <p className="hint">Rellenado con lo de la última vez. Cambia solo lo que varíe.</p>}
-        </section>
+        </section>}
 
         <section className="card" aria-label="Cómo van las zonas" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <span className="label-caps">¿Cómo van?</span>
           {sport.zones.length
             ? <ZoneRows zones={sport.zones} value={zones} onChange={setZones} />
             : <p className="hint" style={{ fontSize: 13 }}>Aún no has elegido zonas. Puedes añadirlas al preparar la rutina.</p>}
-          <input className="input small" placeholder="Añadir una nota (opcional)" aria-label="Nota" value={note} onChange={(e) => setNote(e.target.value)} />
+        </section>
+
+        <section className="card" aria-label="Notas" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <span className="label-caps">Notas</span>
+          <textarea className="input" style={{ minHeight: 70 }} placeholder="Lo que quieras apuntar de este ejercicio hoy (opcional)" aria-label="Notas del ejercicio" value={note} onChange={(e) => setNote(e.target.value)} />
         </section>
 
         {history.length > 0 && (
@@ -159,7 +202,7 @@ function ExerciseScreen({ dayId, dayName, index, total, ex, past }: { dayId: str
           </section>
         )}
 
-        <button className="btn" onClick={save}>Guardar</button>
+        <button className="btn" disabled={sub === ''} onClick={save}>Guardar</button>
       </main>
     </div>
   );

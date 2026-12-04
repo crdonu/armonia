@@ -134,6 +134,12 @@ function SessionDetail({ session: x }: { session: Session }) {
       </div>
       {x.logs.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>No apuntaste ejercicios.</p>}
       {x.logs.map((l) => <LogRow key={l.exerciseId} log={l} />)}
+      {x.notes?.trim() && (
+        <div className="sd-log">
+          <b>Notas del entreno</b>
+          <span style={{ whiteSpace: 'pre-line' }}>{x.notes}</span>
+        </div>
+      )}
       {(general.length > 0 || x.general?.note) && (
         <div className="sd-log">
           <b>Molestias generales</b>
@@ -150,7 +156,7 @@ function LogRow({ log: l }: { log: ExerciseLog }) {
   const zones = Object.entries(l.zones);
   return (
     <div className="sd-log">
-      <b>{l.name}</b>
+      <b>{l.substitute ? <>{l.substitute} <span className="muted" style={{ fontWeight: 400 }}>(en vez de {l.name})</span></> : l.name}</b>
       {sets.length > 0 && (
         <span>{sets.map((s) => `${s.kg ? `${s.kg} kg` : '—'} × ${s.reps || '—'}`).join(' · ')}{l.mode === 'mano' ? ' (en cada mano)' : ''}</span>
       )}

@@ -97,7 +97,7 @@ export function finishSession() {
   return (d: AppData) => withSport(d, (s) => {
     const a = activeSession(s);
     if (!a) return s;
-    if (!a.logs.length && !a.general) return { ...s, sessions: s.sessions.filter((x) => x.id !== a.id) };
+    if (!a.logs.length && !a.general && !a.notes?.trim()) return { ...s, sessions: s.sessions.filter((x) => x.id !== a.id) };
     return { ...s, sessions: s.sessions.map((x) => (x.id === a.id ? { ...x, end: new Date().toISOString() } : x)) };
   });
 }
@@ -169,7 +169,7 @@ export function historyOf(s: SportData, exerciseId: string, excludeSessionId?: s
   return [...s.sessions]
     .filter((x) => x.id !== excludeSessionId)
     .sort((a, b) => b.start.localeCompare(a.start))
-    .flatMap((x) => x.logs.filter((l) => l.exerciseId === exerciseId).map((log) => ({ date: x.date, log })));
+    .flatMap((x) => x.logs.filter((l) => l.exerciseId === exerciseId && !l.substitute).map((log) => ({ date: x.date, log })));
 }
 
 export function maxKg(log: ExerciseLog): number {
@@ -183,4 +183,29 @@ export function formatKg(n: number): string {
 export function sessionMinutes(x: Session): number | null {
   if (!x.end) return null;
   return Math.round((Date.parse(x.end) - Date.parse(x.start)) / 60000);
+}
+
+/** Lo apuntado otras veces con un ejercicio hecho "en lugar de" otro, buscando por su nombre. */
+export function substituteHistory(s: SportData, name: string, excludeSessionId?: string): { date: string; log: ExerciseLog }[] {
+  const key = name.trim().toLowerCase();
+  if (!key) return [];
+  return [...s.sessions]
+    .filter((x) => x.id !== excludeSessionId)
+    .sort((a, b) => b.start.localeCompare(a.start))
+    .flatMap((x) => x.logs.filter((l) => l.substitute?.trim().toLowerCase() === key).map((log) => ({ date: x.date, log })));
+}
+
+/** Notas generales del entreno de hoy. Si no había sesión en marcha, la empieza. */
+export function saveNotes(dayId: string, notes: string) {
+  return (d: AppData) => {
+    const started = activeSession(d.sport) ? d : startSession(dayId)(d);
+    return withSport(started, (s) => {
+      const a = activeSession(s)!;
+      return { ...s, sessions: s.sessions.map((x) => (x.id === a.id ? { ...x, notes } : x)) };
+    });
+  };
+}
+
+export function saveNotesTo(sessionId: string, notes: string) {
+  return (d: AppData) => withSport(d, (s) => mapSession(s, sessionId, (x) => ({ ...x, notes })));
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useStore } from '../state/AppStore';
-import { activeSession, finishSession, formatKg, historyOf, maxKg, saveGeneral, startSession, suggestedDayId } from '../../application/sport';
+import { activeSession, finishSession, formatKg, historyOf, maxKg, saveGeneral, saveNotes, startSession, suggestedDayId } from '../../application/sport';
 import type { ExerciseLog, ZoneState } from '../../domain/entities';
 import { SportHeader } from '../components/SportHeader';
 import { ZoneRows } from '../components/ZoneRows';
@@ -42,6 +42,7 @@ export function RoutinePage() {
   const day = sport.days.find((d) => d.id === dayId);
   const now = useNow(1000);
   const [general, setGeneral] = useState<{ zones: Record<string, ZoneState>; note: string } | null>(null);
+  const [notes, setNotes] = useState<string | null>(null);
 
   if (!day) {
     return (
@@ -113,8 +114,17 @@ export function RoutinePage() {
               <Link key={e.id} to={`/deporte/ejercicio/${day.id}/${e.id}`} className="row-card">
                 <span className={`num ${isDone ? 'done' : ''}`} aria-hidden="true">{isDone ? <IconCheck s={16} /> : i + 1}</span>
                 <span className="body">
-                  <span className="t" style={isDone ? { color: 'var(--faint)' } : undefined}>{e.name || 'Sin nombre'}</span>
-                  <span className="meta">{[`${e.sets} × ${e.reps}`, e.muscle].filter(Boolean).join(' · ')}</span>
+                  {mine?.substitute ? (
+                    <>
+                      <span className="t" style={{ color: 'var(--faint)' }}><s>{e.name}</s></span>
+                      <span className="meta" style={{ color: 'var(--ink)' }}>→ hoy: <b style={{ fontWeight: 600 }}>{mine.substitute}</b></span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="t" style={isDone ? { color: 'var(--faint)' } : undefined}>{e.name || 'Sin nombre'}</span>
+                      <span className="meta">{[`${e.sets} × ${e.reps}`, e.muscle].filter(Boolean).join(' · ')}</span>
+                    </>
+                  )}
                 </span>
                 {right && <span style={{ fontSize: 12, color: isDone ? 'var(--p-baja)' : 'var(--faint)', textAlign: 'right', whiteSpace: 'pre-line' }}>{right}</span>}
                 <span style={{ color: 'var(--faint)', display: 'flex' }}><IconChevronRight /></span>
@@ -127,7 +137,23 @@ export function RoutinePage() {
           <span>{active?.general ? 'Molestias generales apuntadas · cambiar' : 'Molestias generales de la sesión'}</span>
           <span className="plus">+</span>
         </button>
+
+        <button className="empty" onClick={() => setNotes(active?.notes ?? '')}>
+          <span>{active?.notes?.trim() ? 'Notas del entreno apuntadas · cambiar' : 'Notas del entreno'}</span>
+          <span className="plus">+</span>
+        </button>
       </main>
+
+      {notes !== null && (
+        <div className="scrim" onClick={() => setNotes(null)}>
+          <section className="dialog" role="dialog" aria-modal="true" aria-label="Notas del entreno" onClick={(e) => e.stopPropagation()}>
+            <h2 className="sheet-title" style={{ fontSize: 26 }}>Notas del entreno</h2>
+            <p className="hint" style={{ fontSize: 13 }}>Lo que quieras apuntar de hoy: había mucha gente, he ido con prisa…</p>
+            <textarea className="input" style={{ minHeight: 110 }} aria-label="Notas del entreno" value={notes} autoFocus onChange={(e) => setNotes(e.target.value)} />
+            <button className="btn" onClick={() => { run(saveNotes(day.id, notes.trim())); setNotes(null); }}>Guardar</button>
+          </section>
+        </div>
+      )}
 
       {general && (
         <div className="scrim" onClick={() => setGeneral(null)}>
@@ -139,7 +165,7 @@ export function RoutinePage() {
             ) : (
               <p className="muted" style={{ fontSize: 14, margin: 0 }}>Aún no has elegido zonas. Puedes añadirlas en la ruedecita de arriba.</p>
             )}
-            <textarea className="input" placeholder="Nota (opcional)" aria-label="Nota" value={general.note} onChange={(e) => setGeneral({ ...general, note: e.target.value })} />
+            <textarea className="input" placeholder="Nota sobre las molestias (opcional)" aria-label="Nota sobre las molestias" value={general.note} onChange={(e) => setGeneral({ ...general, note: e.target.value })} />
             <button className="btn" onClick={() => { run(saveGeneral(day.id, general.zones, general.note.trim())); setGeneral(null); }}>Guardar</button>
           </section>
         </div>
