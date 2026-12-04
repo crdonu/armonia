@@ -107,11 +107,11 @@ export function EnvelopePage() {
         {editing ? (
           <section className="card" aria-label="Cambiar el sobre" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <input className="input" aria-label="Nombre del sobre" value={name} onChange={(ev) => setName(ev.target.value)} />
+            <input className="input small" placeholder="Nota para ti (p. ej. en qué cuenta está)" aria-label="Nota del sobre" value={envNote} onChange={(ev) => setEnvNote(ev.target.value)} />
             <label className="money-field">
               <input className="input" inputMode="decimal" aria-label="Dinero para este mes" value={planned} onChange={(ev) => setPlanned(ev.target.value.replace(/[^\d.,]/g, ''))} />
               <span>€ este mes</span>
             </label>
-            <input className="input small" placeholder="Nota para ti (p. ej. en qué cuenta está)" aria-label="Nota del sobre" value={envNote} onChange={(ev) => setEnvNote(ev.target.value)} />
             <span className="label-caps">Icono</span>
             <EmojiPicker value={emoji} onChange={setEmoji} />
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>

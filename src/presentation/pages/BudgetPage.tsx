@@ -95,11 +95,11 @@ function NewEnvelope({ onSave, onCancel }: { onSave: (name: string, planned: num
   return (
     <form className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }} onSubmit={(ev) => { ev.preventDefault(); if (ok) onSave(name, planned!, { emoji, note }); }}>
       <input className="input" placeholder="Nombre del sobre (p. ej. Comida)" aria-label="Nombre del sobre" value={name} autoFocus onChange={(ev) => setName(ev.target.value)} />
+      <input className="input small" placeholder="Nota para ti (p. ej. en qué cuenta está)" aria-label="Nota del sobre" value={note} onChange={(ev) => setNote(ev.target.value)} />
       <label className="money-field">
         <input className="input" inputMode="decimal" placeholder="0" aria-label="Dinero para este mes" value={amount} onChange={(ev) => setAmount(ev.target.value.replace(/[^\d.,]/g, ''))} />
         <span>€ este mes</span>
       </label>
-      <input className="input small" placeholder="Nota para ti (p. ej. en qué cuenta está)" aria-label="Nota del sobre" value={note} onChange={(ev) => setNote(ev.target.value)} />
       <span className="label-caps">Icono (opcional)</span>
       <EmojiPicker value={emoji} onChange={setEmoji} />
       <div style={{ display: 'flex', gap: 10 }}>
