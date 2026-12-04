@@ -129,7 +129,7 @@ export function EnvelopePage() {
             }}>Borrar sobre</button>
           </section>
         ) : (
-          <button className="chip-btn" style={{ alignSelf: 'center' }} onClick={() => setEditing(true)}>Cambiar nombre, dinero, nota, icono u orden</button>
+          <button className="chip-btn" style={{ alignSelf: 'flex-start', background: 'var(--accent)', color: '#fff' }} onClick={() => setEditing(true)}>Editar</button>
         )}
       </main>
     </div>
