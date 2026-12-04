@@ -302,3 +302,8 @@ textarea.input { height: auto; min-height: 84px; padding: 14px 16px; resize: ver
 .emoji-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
 .emoji-picker button { height: 44px; border-radius: 14px; border: 1.5px solid transparent; background: var(--field); font-size: 22px; padding: 0; display: flex; align-items: center; justify-content: center; }
 .emoji-picker button.on { border-color: var(--accent); background: var(--accent-soft); }
+/* Sobres: letra más grande por fuera para leerla bien. */
+.envelope .t { font-size: 18px; }
+.envelope .env-left { font-size: 15px; }
+.envelope .meta { font-size: 15px; }
+.envelope .env-emoji { font-size: 20px; }
