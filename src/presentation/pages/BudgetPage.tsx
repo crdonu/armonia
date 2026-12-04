@@ -7,6 +7,7 @@ import { MONTH_NAMES, todayISO } from '../../domain/dates';
 import type { Envelope } from '../../domain/entities';
 import { IconChevronLeft, IconChevronRight } from '../components/Icons';
 import { EmojiPicker } from '../components/EmojiPicker';
+import { IncomeSection } from '../components/IncomeSection';
 
 export const monthName = (month: string) => MONTH_NAMES[Number(month.slice(5, 7)) - 1];
 
@@ -54,13 +55,15 @@ export function BudgetPage() {
           {m.envelopes.map((e) => <EnvelopeCard key={e.id} month={month} envelope={e} />)}
           {m.envelopes.length === 0 && prevEnvelopes.length > 0 && (
             <button className="btn outline" onClick={() => run(copyEnvelopes(prev, month))}>
-              Copiar los sobres de {monthName(prev)} ({prevEnvelopes.length})
+              Copiar {monthOf(data, prev).incomes?.length ? 'sobres e ingresos' : 'los sobres'} de {monthName(prev)}
             </button>
           )}
           {adding
             ? <NewEnvelope onCancel={() => setAdding(false)} onSave={(name, planned, extra) => { run(addEnvelope(month, newId(), name, planned, extra)); setAdding(false); }} />
             : <button className="empty" onClick={() => setAdding(true)}><span>Añadir sobre</span><span className="plus">+</span></button>}
         </section>
+
+        <IncomeSection month={month} data={m} />
       </main>
     </div>
   );

@@ -1,5 +1,5 @@
 // Casos de uso del Presupuesto: sobres por mes y los gastos de cada sobre.
-import type { AppData, BudgetMonth, Envelope, Expense } from '../domain/entities';
+import type { AppData, BudgetMonth, Envelope, Expense, Income } from '../domain/entities';
 import { newId } from './data';
 
 const EMPTY: BudgetMonth = { envelopes: [] };
@@ -52,6 +52,7 @@ export function moveEnvelope(month: string, id: string, dir: -1 | 1) {
 export function copyEnvelopes(from: string, to: string) {
   return (d: AppData) => withMonth(d, to, (m) => ({
     ...m,
+    incomes: [...incomesOf(m), ...incomesOf(monthOf(d, from)).map((x) => ({ ...x, id: newId() }))],
     envelopes: [...m.envelopes, ...monthOf(d, from).envelopes.map((e) => ({ id: newId(), name: e.name, planned: e.planned, ...clean({ emoji: e.emoji, note: e.note }), expenses: [] }))],
   }));
 }
@@ -96,4 +97,30 @@ function clean(extra: Pick<Envelope, 'emoji' | 'note'>): Pick<Envelope, 'emoji' 
   if (extra.emoji?.trim()) out.emoji = extra.emoji.trim();
   if (extra.note?.trim()) out.note = extra.note.trim();
   return out;
+}
+
+// ---------- Ingresos ----------
+
+export const incomesOf = (m: BudgetMonth): Income[] => m.incomes ?? [];
+
+export function addIncome(month: string, name: string, amount: number, note = '') {
+  return (d: AppData) => withMonth(d, month, (m) => ({
+    ...m,
+    incomes: [...incomesOf(m), { id: newId(), name: name.trim(), amount, ...(note.trim() ? { note: note.trim() } : {}) }],
+  }));
+}
+
+export function updateIncome(month: string, id: string, patch: Partial<Pick<Income, 'name' | 'amount' | 'note'>>) {
+  return (d: AppData) => withMonth(d, month, (m) => ({ ...m, incomes: incomesOf(m).map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
+}
+
+export function deleteIncome(month: string, id: string) {
+  return (d: AppData) => withMonth(d, month, (m) => ({ ...m, incomes: incomesOf(m).filter((x) => x.id !== id) }));
+}
+
+/** Lo que suman los ingresos frente a lo que suman los sobres. */
+export function incomeTotals(m: BudgetMonth) {
+  const needed = totals(m).planned;
+  const income = round(incomesOf(m).reduce((s, x) => s + x.amount, 0));
+  return { needed, income, missing: round(needed - income) };
 }

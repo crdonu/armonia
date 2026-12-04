@@ -113,8 +113,17 @@ export interface Envelope {
   expenses: Expense[];
 }
 
+/** Un ingreso del mes: lo pone ella, con el nombre que quiera. */
+export interface Income {
+  id: string;
+  name: string;
+  amount: number; // euros
+  note?: string;
+}
+
 export interface BudgetMonth {
   envelopes: Envelope[];
+  incomes?: Income[];
 }
 
 export interface BudgetData {
