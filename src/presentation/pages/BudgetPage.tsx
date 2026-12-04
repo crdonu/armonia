@@ -1,0 +1,105 @@
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useStore } from '../state/AppStore';
+import { addEnvelope, copyEnvelopes, euros, monthOf, parseEuros, shiftMonth, spentOf, totals } from '../../application/budget';
+import { newId } from '../../application/data';
+import { MONTH_NAMES, todayISO } from '../../domain/dates';
+import type { Envelope } from '../../domain/entities';
+import { IconChevronLeft, IconChevronRight } from '../components/Icons';
+
+export const monthName = (month: string) => MONTH_NAMES[Number(month.slice(5, 7)) - 1];
+
+/** Presupuesto del mes: un sobre por cosa, con lo previsto y lo gastado. */
+export function BudgetPage() {
+  const { data, run } = useStore();
+  const [params, setParams] = useSearchParams();
+  const current = todayISO().slice(0, 7);
+  const month = /^\d{4}-\d{2}$/.test(params.get('mes') ?? '') ? params.get('mes')! : current;
+  const setMonth = (m: string) => setParams(m === current ? {} : { mes: m }, { replace: true });
+  const m = monthOf(data, month);
+  const prev = shiftMonth(month, -1);
+  const prevEnvelopes = monthOf(data, prev).envelopes;
+  const t = totals(m);
+  const [adding, setAdding] = useState(false);
+
+  return (
+    <div className="page">
+      <div className="title-row" style={{ alignItems: 'center' }}>
+        <h1 className="serif" style={{ textTransform: 'capitalize' }}>{monthName(month)} <small className="year">{month.slice(0, 4)}</small></h1>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button className="round-btn" aria-label="Mes anterior" onClick={() => setMonth(shiftMonth(month, -1))}><IconChevronLeft /></button>
+          <button className="round-btn" aria-label="Mes siguiente" onClick={() => setMonth(shiftMonth(month, 1))}><IconChevronRight s={20} /></button>
+        </div>
+      </div>
+      {month !== current && <button className="chip-btn" style={{ margin: '8px 4px 0' }} onClick={() => setMonth(current)}>Volver a este mes</button>}
+
+      <main className="stack">
+        {m.envelopes.length > 0 && (
+          <section className="stat lav" aria-label="Resumen del mes">
+            <span className="label-caps" style={{ color: 'var(--accent-ink)' }}>{t.left >= 0 ? 'Te quedan' : 'Te has pasado'}</span>
+            <span className="big" style={{ color: t.left >= 0 ? 'var(--accent-deep)' : 'var(--p-alta)' }}>{euros(Math.abs(t.left))}</span>
+            <div className="bar"><div style={{ width: `${t.planned ? Math.min(100, (t.spent / t.planned) * 100) : 0}%`, background: t.left < 0 ? 'var(--p-alta)' : undefined }} /></div>
+            <span style={{ fontSize: 14, color: 'var(--accent-deep)' }}>Gastado {euros(t.spent)} de {euros(t.planned)}</span>
+          </section>
+        )}
+
+        <section className="section" aria-label="Sobres">
+          <span className="pill green">Sobres ({m.envelopes.length})</span>
+          {m.envelopes.length === 0 && (
+            <p className="muted" style={{ margin: '0 4px', fontSize: 15 }}>
+              Crea un sobre para cada cosa en la que vas a gastar este mes (comida, casa, ocio…) con el dinero que le das.
+            </p>
+          )}
+          {m.envelopes.map((e) => <EnvelopeCard key={e.id} month={month} envelope={e} />)}
+          {m.envelopes.length === 0 && prevEnvelopes.length > 0 && (
+            <button className="btn outline" onClick={() => run(copyEnvelopes(prev, month))}>
+              Copiar los sobres de {monthName(prev)} ({prevEnvelopes.length})
+            </button>
+          )}
+          {adding
+            ? <NewEnvelope onCancel={() => setAdding(false)} onSave={(name, planned) => { run(addEnvelope(month, newId(), name, planned)); setAdding(false); }} />
+            : <button className="empty" onClick={() => setAdding(true)}><span>Añadir sobre</span><span className="plus">+</span></button>}
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function EnvelopeCard({ month, envelope: e }: { month: string; envelope: Envelope }) {
+  const spent = spentOf(e);
+  const left = Math.round((e.planned - spent) * 100) / 100;
+  const over = left < 0;
+  return (
+    <Link to={`/dinero/sobre/${month}/${e.id}`} className="row-card envelope">
+      <span className="body">
+        <span className="env-top">
+          <span className="t">{e.name}</span>
+          <span className={`env-left ${over ? 'over' : ''}`}>{over ? `${euros(-left)} de más` : `quedan ${euros(left)}`}</span>
+        </span>
+        <span className="bar"><span style={{ width: `${e.planned ? Math.min(100, (spent / e.planned) * 100) : spent ? 100 : 0}%` }} className={over ? 'over' : ''} /></span>
+        <span className="meta">{euros(spent)} de {euros(e.planned)}</span>
+      </span>
+      <span style={{ color: 'var(--faint)', display: 'flex' }}><IconChevronRight /></span>
+    </Link>
+  );
+}
+
+function NewEnvelope({ onSave, onCancel }: { onSave: (name: string, planned: number) => void; onCancel: () => void }) {
+  const [name, setName] = useState('');
+  const [amount, setAmount] = useState('');
+  const planned = parseEuros(amount);
+  const ok = name.trim() && planned !== null;
+  return (
+    <form className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }} onSubmit={(ev) => { ev.preventDefault(); if (ok) onSave(name, planned!); }}>
+      <input className="input" placeholder="Nombre del sobre (p. ej. Comida)" aria-label="Nombre del sobre" value={name} autoFocus onChange={(ev) => setName(ev.target.value)} />
+      <label className="money-field">
+        <input className="input" inputMode="decimal" placeholder="0" aria-label="Dinero para este mes" value={amount} onChange={(ev) => setAmount(ev.target.value.replace(/[^\d.,]/g, ''))} />
+        <span>€ este mes</span>
+      </label>
+      <div style={{ display: 'flex', gap: 10 }}>
+        <button className="chip-btn" type="submit" style={{ background: 'var(--accent)', color: '#fff' }} disabled={!ok}>Crear sobre</button>
+        <button className="chip-btn" type="button" onClick={onCancel}>Cancelar</button>
+      </div>
+    </form>
+  );
+}

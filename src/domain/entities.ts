@@ -91,4 +91,30 @@ export interface AppData {
   version: 1;
   tasks: Task[];
   sport: SportData;
+  budget: BudgetData;
+}
+
+// ---------- Presupuesto (sobres) ----------
+
+export interface Expense {
+  id: string;
+  amount: number; // euros
+  note: string;
+  date: string; // AAAA-MM-DD
+}
+
+/** Un sobre: dinero previsto para algo durante el mes y lo que se va gastando. */
+export interface Envelope {
+  id: string;
+  name: string;
+  planned: number; // euros previstos para el mes
+  expenses: Expense[];
+}
+
+export interface BudgetMonth {
+  envelopes: Envelope[];
+}
+
+export interface BudgetData {
+  months: Record<string, BudgetMonth>; // clave "AAAA-MM"
 }

@@ -11,6 +11,7 @@ export function emptyData(): AppData {
     version: 1,
     tasks: [],
     sport: { days: [], zones: [], weeklyGoal: 3, sessionMinutes: 60, sessions: [] },
+    budget: { months: {} },
   };
 }
 
@@ -23,5 +24,5 @@ export function isAppData(x: unknown): x is AppData {
 /** Completa campos que falten en datos guardados con versiones anteriores. */
 export function normalize(d: AppData): AppData {
   const base = emptyData();
-  return { ...base, ...d, sport: { ...base.sport, ...d.sport } };
+  return { ...base, ...d, sport: { ...base.sport, ...d.sport }, budget: { ...base.budget, ...d.budget } };
 }

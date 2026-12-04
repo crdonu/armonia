@@ -1,9 +1,9 @@
 import { useEffect, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { IconCalendar, IconDumbbell } from './Icons';
+import { IconCalendar, IconDumbbell, IconWallet } from './Icons';
 
 /** Pantallas con la barra de pestañas flotante abajo. Los formularios no la llevan. */
-const WITH_NAV = ['/plan', '/deporte', '/deporte/progreso'];
+const WITH_NAV = ['/plan', '/deporte', '/deporte/progreso', '/dinero'];
 
 export function Layout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
@@ -17,6 +17,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <nav className="nav" aria-label="Pestañas">
           <NavLink to="/plan" aria-label="Planificación" className={({ isActive }) => (isActive ? 'active' : '')}><IconCalendar /></NavLink>
           <NavLink to="/deporte" aria-label="Deporte" className={() => (pathname.startsWith('/deporte') ? 'active' : '')}><IconDumbbell /></NavLink>
+          <NavLink to="/dinero" aria-label="Presupuesto" className={() => (pathname.startsWith('/dinero') ? 'active' : '')}><IconWallet /></NavLink>
         </nav>
       )}
     </>

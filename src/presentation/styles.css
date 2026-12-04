@@ -101,7 +101,7 @@ h1.serif { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 42
 .small-btn { height: 34px; padding: 0 12px; border-radius: 999px; border: none; background: var(--card); color: var(--ink); font-size: 13px; font-weight: 600; flex-shrink: 0; }
 
 /* ---------- Barra de pestañas ---------- */
-.nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 18px); width: min(260px, calc(100% - 44px)); height: 70px; background: var(--card); border-radius: 999px; box-shadow: 0 4px 18px rgba(30, 30, 34, 0.1); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 7px; z-index: 10; }
+.nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 18px); width: min(300px, calc(100% - 44px)); height: 70px; background: var(--card); border-radius: 999px; box-shadow: 0 4px 18px rgba(30, 30, 34, 0.1); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 7px; z-index: 10; }
 .nav a { border-radius: 999px; display: flex; align-items: center; justify-content: center; color: var(--faint); }
 .nav a.active { background: var(--accent-soft); color: var(--ink); }
 
@@ -281,3 +281,18 @@ textarea.input { height: auto; min-height: 84px; padding: 14px 16px; resize: ver
 .event-card .ev-icon { width: 34px; height: 34px; border-radius: 999px; background: var(--field); color: var(--ink); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .event-card .t { color: var(--ink); }
 .event-card .meta { color: var(--muted); }
+.title-row .year { font-family: var(--sans); font-size: 16px; color: var(--muted); font-weight: 500; }
+.envelope .env-top { display: flex; align-items: baseline; gap: 8px; }
+.envelope .env-top .t { flex: 1; min-width: 0; }
+.env-left { font-size: 13px; font-weight: 600; color: var(--p-baja); white-space: nowrap; }
+.env-left.over { color: var(--p-alta); }
+.envelope .bar { display: block; flex: none; height: 6px; background: var(--field); margin: 4px 0 2px; }
+.envelope .bar span { display: block; height: 100%; background: #9B87F5; border-radius: 999px; }
+.envelope .bar span.over { background: var(--p-alta); }
+.money-field { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--muted); }
+.money-field .input { width: 140px; font-size: 22px; font-weight: 600; text-align: center; }
+.row-inline { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--muted); }
+.expense-row { gap: 10px; }
+.expense-row .ex-date { font-size: 13px; color: var(--muted); width: 52px; flex-shrink: 0; }
+.expense-row .ex-note { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+.expense-row b { font-size: 15px; font-weight: 600; white-space: nowrap; }
