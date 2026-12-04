@@ -296,3 +296,9 @@ textarea.input { height: auto; min-height: 84px; padding: 14px 16px; resize: ver
 .expense-row .ex-date { font-size: 13px; color: var(--muted); width: 52px; flex-shrink: 0; }
 .expense-row .ex-note { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
 .expense-row b { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.env-emoji { margin-right: 8px; }
+.env-emoji.big { margin-right: 10px; font-size: 32px; }
+.env-note { font-size: 15px; color: var(--muted); padding-left: 2px; }
+.emoji-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.emoji-picker button { height: 44px; border-radius: 14px; border: 1.5px solid transparent; background: var(--field); font-size: 22px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.emoji-picker button.on { border-color: var(--accent); background: var(--accent-soft); }

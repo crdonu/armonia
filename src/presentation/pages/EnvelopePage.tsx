@@ -5,6 +5,7 @@ import { addExpense, deleteEnvelope, deleteExpense, euros, monthOf, moveEnvelope
 import { shortDate, todayISO } from '../../domain/dates';
 import { IconChevronLeft, IconClose, IconUp, IconChevronDown } from '../components/Icons';
 import { monthName } from './BudgetPage';
+import { EmojiPicker } from '../components/EmojiPicker';
 
 /** Un sobre: cuánto queda, los gastos apuntados y apuntar uno nuevo. */
 export function EnvelopePage() {
@@ -23,6 +24,8 @@ export function EnvelopePage() {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(e?.name ?? '');
   const [planned, setPlanned] = useState(e ? String(e.planned).replace('.', ',') : '');
+  const [emoji, setEmoji] = useState(e?.emoji ?? '');
+  const [envNote, setEnvNote] = useState(e?.note ?? '');
 
   const back = () => navigate(month === today.slice(0, 7) ? '/dinero' : `/dinero?mes=${month}`);
   if (!e) {
@@ -48,7 +51,10 @@ export function EnvelopePage() {
         <span className="grow" />
         <span className="label-caps" style={{ color: 'var(--muted)', textTransform: 'uppercase' }}>{monthName(month)} {month.slice(0, 4)}</span>
       </div>
-      <div className="title-row"><h1 className="serif" style={{ fontSize: 36 }}>{e.name}</h1></div>
+      <div className="title-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+        <h1 className="serif" style={{ fontSize: 36 }}>{e.emoji && <span className="env-emoji big" aria-hidden="true">{e.emoji}</span>}{e.name}</h1>
+        {e.note && <span className="env-note">{e.note}</span>}
+      </div>
 
       <main className="stack">
         <section className="stat lav" aria-label="Cómo va el sobre">
@@ -105,10 +111,13 @@ export function EnvelopePage() {
               <input className="input" inputMode="decimal" aria-label="Dinero para este mes" value={planned} onChange={(ev) => setPlanned(ev.target.value.replace(/[^\d.,]/g, ''))} />
               <span>€ este mes</span>
             </label>
+            <input className="input small" placeholder="Nota para ti (p. ej. en qué cuenta está)" aria-label="Nota del sobre" value={envNote} onChange={(ev) => setEnvNote(ev.target.value)} />
+            <span className="label-caps">Icono</span>
+            <EmojiPicker value={emoji} onChange={setEmoji} />
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button className="chip-btn" style={{ background: 'var(--accent)', color: '#fff' }} disabled={!name.trim() || parseEuros(planned) === null}
-                onClick={() => { run(updateEnvelope(month, e.id, { name: name.trim(), planned: parseEuros(planned)! })); setEditing(false); }}>Guardar</button>
-              <button className="chip-btn" onClick={() => { setName(e.name); setPlanned(String(e.planned).replace('.', ',')); setEditing(false); }}>Cancelar</button>
+                onClick={() => { run(updateEnvelope(month, e.id, { name: name.trim(), planned: parseEuros(planned)!, emoji: emoji.trim(), note: envNote.trim() })); setEditing(false); }}>Guardar</button>
+              <button className="chip-btn" onClick={() => { setName(e.name); setPlanned(String(e.planned).replace('.', ',')); setEmoji(e.emoji ?? ''); setEnvNote(e.note ?? ''); setEditing(false); }}>Cancelar</button>
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <span className="muted" style={{ fontSize: 14, flex: 1 }}>Orden en la lista</span>
@@ -120,7 +129,7 @@ export function EnvelopePage() {
             }}>Borrar sobre</button>
           </section>
         ) : (
-          <button className="chip-btn" style={{ alignSelf: 'center' }} onClick={() => setEditing(true)}>Cambiar nombre, dinero u orden</button>
+          <button className="chip-btn" style={{ alignSelf: 'center' }} onClick={() => setEditing(true)}>Cambiar nombre, dinero, nota, icono u orden</button>
         )}
       </main>
     </div>

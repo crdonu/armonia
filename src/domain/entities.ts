@@ -108,6 +108,8 @@ export interface Envelope {
   id: string;
   name: string;
   planned: number; // euros previstos para el mes
+  emoji?: string; // icono delante del nombre
+  note?: string; // nota que solo se ve dentro del sobre (p. ej. en qué cuenta está el dinero)
   expenses: Expense[];
 }
 

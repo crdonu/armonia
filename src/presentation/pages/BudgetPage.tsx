@@ -6,6 +6,7 @@ import { newId } from '../../application/data';
 import { MONTH_NAMES, todayISO } from '../../domain/dates';
 import type { Envelope } from '../../domain/entities';
 import { IconChevronLeft, IconChevronRight } from '../components/Icons';
+import { EmojiPicker } from '../components/EmojiPicker';
 
 export const monthName = (month: string) => MONTH_NAMES[Number(month.slice(5, 7)) - 1];
 
@@ -57,7 +58,7 @@ export function BudgetPage() {
             </button>
           )}
           {adding
-            ? <NewEnvelope onCancel={() => setAdding(false)} onSave={(name, planned) => { run(addEnvelope(month, newId(), name, planned)); setAdding(false); }} />
+            ? <NewEnvelope onCancel={() => setAdding(false)} onSave={(name, planned, extra) => { run(addEnvelope(month, newId(), name, planned, extra)); setAdding(false); }} />
             : <button className="empty" onClick={() => setAdding(true)}><span>Añadir sobre</span><span className="plus">+</span></button>}
         </section>
       </main>
@@ -73,7 +74,7 @@ function EnvelopeCard({ month, envelope: e }: { month: string; envelope: Envelop
     <Link to={`/dinero/sobre/${month}/${e.id}`} className="row-card envelope">
       <span className="body">
         <span className="env-top">
-          <span className="t">{e.name}</span>
+          <span className="t">{e.emoji && <span className="env-emoji" aria-hidden="true">{e.emoji}</span>}{e.name}</span>
           <span className={`env-left ${over ? 'over' : ''}`}>{over ? `${euros(-left)} de más` : `quedan ${euros(left)}`}</span>
         </span>
         <span className="bar"><span style={{ width: `${e.planned ? Math.min(100, (spent / e.planned) * 100) : spent ? 100 : 0}%` }} className={over ? 'over' : ''} /></span>
@@ -84,18 +85,23 @@ function EnvelopeCard({ month, envelope: e }: { month: string; envelope: Envelop
   );
 }
 
-function NewEnvelope({ onSave, onCancel }: { onSave: (name: string, planned: number) => void; onCancel: () => void }) {
+function NewEnvelope({ onSave, onCancel }: { onSave: (name: string, planned: number, extra: { emoji: string; note: string }) => void; onCancel: () => void }) {
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
+  const [emoji, setEmoji] = useState('');
+  const [note, setNote] = useState('');
   const planned = parseEuros(amount);
   const ok = name.trim() && planned !== null;
   return (
-    <form className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }} onSubmit={(ev) => { ev.preventDefault(); if (ok) onSave(name, planned!); }}>
+    <form className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }} onSubmit={(ev) => { ev.preventDefault(); if (ok) onSave(name, planned!, { emoji, note }); }}>
       <input className="input" placeholder="Nombre del sobre (p. ej. Comida)" aria-label="Nombre del sobre" value={name} autoFocus onChange={(ev) => setName(ev.target.value)} />
       <label className="money-field">
         <input className="input" inputMode="decimal" placeholder="0" aria-label="Dinero para este mes" value={amount} onChange={(ev) => setAmount(ev.target.value.replace(/[^\d.,]/g, ''))} />
         <span>€ este mes</span>
       </label>
+      <input className="input small" placeholder="Nota para ti (p. ej. en qué cuenta está)" aria-label="Nota del sobre" value={note} onChange={(ev) => setNote(ev.target.value)} />
+      <span className="label-caps">Icono (opcional)</span>
+      <EmojiPicker value={emoji} onChange={setEmoji} />
       <div style={{ display: 'flex', gap: 10 }}>
         <button className="chip-btn" type="submit" style={{ background: 'var(--accent)', color: '#fff' }} disabled={!ok}>Crear sobre</button>
         <button className="chip-btn" type="button" onClick={onCancel}>Cancelar</button>

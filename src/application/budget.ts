@@ -25,11 +25,11 @@ export function shiftMonth(month: string, n: number): string {
 
 // ---------- Sobres ----------
 
-export function addEnvelope(month: string, id: string, name: string, planned: number) {
-  return (d: AppData) => withMonth(d, month, (m) => ({ ...m, envelopes: [...m.envelopes, { id, name: name.trim(), planned, expenses: [] }] }));
+export function addEnvelope(month: string, id: string, name: string, planned: number, extra: Pick<Envelope, 'emoji' | 'note'> = {}) {
+  return (d: AppData) => withMonth(d, month, (m) => ({ ...m, envelopes: [...m.envelopes, { id, name: name.trim(), planned, ...clean(extra), expenses: [] }] }));
 }
 
-export function updateEnvelope(month: string, id: string, patch: Partial<Pick<Envelope, 'name' | 'planned'>>) {
+export function updateEnvelope(month: string, id: string, patch: Partial<Pick<Envelope, 'name' | 'planned' | 'emoji' | 'note'>>) {
   return (d: AppData) => withEnvelope(d, month, id, (e) => ({ ...e, ...patch }));
 }
 
@@ -52,7 +52,7 @@ export function moveEnvelope(month: string, id: string, dir: -1 | 1) {
 export function copyEnvelopes(from: string, to: string) {
   return (d: AppData) => withMonth(d, to, (m) => ({
     ...m,
-    envelopes: [...m.envelopes, ...monthOf(d, from).envelopes.map((e) => ({ id: newId(), name: e.name, planned: e.planned, expenses: [] }))],
+    envelopes: [...m.envelopes, ...monthOf(d, from).envelopes.map((e) => ({ id: newId(), name: e.name, planned: e.planned, ...clean({ emoji: e.emoji, note: e.note }), expenses: [] }))],
   }));
 }
 
@@ -88,4 +88,12 @@ const fmt = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 0, maximumFr
 /** 12.5 → "12,5 €" */
 export function euros(n: number): string {
   return `${fmt.format(n)} €`;
+}
+
+/** Quita el emoji o la nota si están vacíos. */
+function clean(extra: Pick<Envelope, 'emoji' | 'note'>): Pick<Envelope, 'emoji' | 'note'> {
+  const out: Pick<Envelope, 'emoji' | 'note'> = {};
+  if (extra.emoji?.trim()) out.emoji = extra.emoji.trim();
+  if (extra.note?.trim()) out.note = extra.note.trim();
+  return out;
 }
