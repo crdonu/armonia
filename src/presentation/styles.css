@@ -220,6 +220,9 @@ textarea.input { height: auto; min-height: 84px; padding: 14px 16px; resize: ver
 .stat.white { background: var(--card); box-shadow: var(--shadow); }
 .stat .big { font-family: var(--serif); font-size: 36px; line-height: 1; }
 .stat .big small { font-family: var(--sans); font-size: 15px; }
+.balance .bal-line { display: flex; justify-content: space-between; gap: 10px; font-size: 16px; color: var(--accent-ink); }
+.balance .bal-line b { font-weight: 600; color: var(--accent-deep); }
+.balance .bal-total { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-top: 1px solid color-mix(in srgb, var(--accent-ink) 25%, transparent); padding-top: 10px; font-size: 16px; font-weight: 600; color: var(--accent-ink); }
 .dots { display: flex; gap: 8px; flex-wrap: wrap; }
 .dots span { width: 24px; height: 24px; border-radius: 999px; background: #9B87F5; }
 .dots span.off { background: transparent; border: 1.5px dashed #9B87F5; }

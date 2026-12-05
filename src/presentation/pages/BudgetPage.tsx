@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useStore } from '../state/AppStore';
-import { addEnvelope, copyEnvelopes, euros, monthOf, parseEuros, shiftMonth, spentOf, totals } from '../../application/budget';
+import { addEnvelope, copyEnvelopes, euros, incomeTotals, monthOf, parseEuros, shiftMonth, spentOf, totals } from '../../application/budget';
 import { newId } from '../../application/data';
 import { MONTH_NAMES, todayISO } from '../../domain/dates';
 import type { Envelope } from '../../domain/entities';
@@ -23,6 +23,8 @@ export function BudgetPage() {
   const prev = shiftMonth(month, -1);
   const prevEnvelopes = monthOf(data, prev).envelopes;
   const t = totals(m);
+  const { income } = incomeTotals(m);
+  const balance = Math.round((income - t.spent) * 100) / 100;
   const [adding, setAdding] = useState(false);
 
   return (
@@ -38,17 +40,30 @@ export function BudgetPage() {
       {month !== current && <button className="chip-btn" style={{ margin: '8px 4px 0' }} onClick={() => setMonth(current)}>Volver a este mes</button>}
 
       <main className="stack">
-        {m.envelopes.length > 0 && (
-          <section className="stat lav" aria-label="Resumen del mes">
-            <span className="label-caps" style={{ color: 'var(--accent-ink)' }}>{t.left >= 0 ? 'Te quedan' : 'Te has pasado'}</span>
-            <span className="big" style={{ color: t.left >= 0 ? 'var(--accent-deep)' : 'var(--p-alta)' }}>{euros(Math.abs(t.left))}</span>
-            <div className="bar"><div style={{ width: `${t.planned ? Math.min(100, (t.spent / t.planned) * 100) : 0}%`, background: t.left < 0 ? 'var(--p-alta)' : undefined }} /></div>
-            <span style={{ fontSize: 14, color: 'var(--accent-deep)' }}>Gastado {euros(t.spent)} de {euros(t.planned)}</span>
+        {(m.envelopes.length > 0 || income > 0) && (
+          <section className="stat lav balance" aria-label="Balance del mes">
+            <span className="label-caps" style={{ color: 'var(--accent-ink)' }}>Balance del mes</span>
+            <div className="bal-line"><span>Ingresos</span><b>{euros(income)}</b></div>
+            <div className="bal-line"><span>Gastos</span><b>− {euros(t.spent)}</b></div>
+            <div className="bal-total">
+              <span>{balance >= 0 ? 'Te quedan' : 'Te faltan'}</span>
+              <span className="big" style={{ color: balance >= 0 ? 'var(--accent-deep)' : 'var(--p-alta)' }}>{euros(Math.abs(balance))}</span>
+            </div>
           </section>
         )}
 
         <section className="section" aria-label="Sobres">
           <span className="pill green">Sobres ({m.envelopes.length})</span>
+          {m.envelopes.length > 0 && (
+            <div className="card income-summary" aria-label="Presupuesto de los sobres">
+              <div className="inc-line"><span>Presupuesto</span><b>{euros(t.planned)}</b></div>
+              <div className="inc-line"><span>Gastado</span><b>− {euros(t.spent)}</b></div>
+              <div className="bar"><div style={{ width: `${t.planned ? Math.min(100, (t.spent / t.planned) * 100) : 0}%`, background: t.left < 0 ? 'var(--p-alta)' : undefined }} /></div>
+              <span className="inc-result" style={t.left < 0 ? { color: 'var(--p-alta)' } : undefined}>
+                {t.left >= 0 ? `Queda por gastar ${euros(t.left)}` : `Te has pasado ${euros(-t.left)}`}
+              </span>
+            </div>
+          )}
           {m.envelopes.length === 0 && (
             <p className="muted" style={{ margin: '0 4px', fontSize: 15 }}>
               Crea un sobre para cada cosa en la que vas a gastar este mes (comida, casa, ocio…) con el dinero que le das.
