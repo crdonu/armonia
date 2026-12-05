@@ -40,28 +40,17 @@ export function BudgetPage() {
       {month !== current && <button className="chip-btn" style={{ margin: '8px 4px 0' }} onClick={() => setMonth(current)}>Volver a este mes</button>}
 
       <main className="stack">
-        {(m.envelopes.length > 0 || income > 0) && (
-          <section className="stat lav balance" aria-label="Balance del mes">
-            <span className="label-caps" style={{ color: 'var(--accent-ink)' }}>Balance del mes</span>
-            <div className="bal-line"><span>Ingresos</span><b>{euros(income)}</b></div>
-            <div className="bal-line"><span>Gastos</span><b>− {euros(t.spent)}</b></div>
-            <div className="bal-total">
-              <span>{balance >= 0 ? 'Te quedan' : 'Te faltan'}</span>
-              <span className="big" style={{ color: balance >= 0 ? 'var(--accent-deep)' : 'var(--p-alta)' }}>{euros(Math.abs(balance))}</span>
-            </div>
-          </section>
-        )}
-
         <section className="section" aria-label="Sobres">
           <span className="pill green">Sobres ({m.envelopes.length})</span>
           {m.envelopes.length > 0 && (
-            <div className="card income-summary" aria-label="Presupuesto de los sobres">
-              <div className="inc-line"><span>Presupuesto</span><b>{euros(t.planned)}</b></div>
-              <div className="inc-line"><span>Gastado</span><b>− {euros(t.spent)}</b></div>
+            <div className="sum-card green" aria-label="Presupuesto de los sobres">
+              <div className="sum-line"><span>Presupuesto</span><b>{euros(t.planned)}</b></div>
+              <div className="sum-line"><span>Gastado</span><b>− {euros(t.spent)}</b></div>
               <div className="bar"><div style={{ width: `${t.planned ? Math.min(100, (t.spent / t.planned) * 100) : 0}%`, background: t.left < 0 ? 'var(--p-alta)' : undefined }} /></div>
-              <span className="inc-result" style={t.left < 0 ? { color: 'var(--p-alta)' } : undefined}>
-                {t.left >= 0 ? `Queda por gastar ${euros(t.left)}` : `Te has pasado ${euros(-t.left)}`}
-              </span>
+              <div className={`sum-total ${t.left < 0 ? 'neg' : ''}`}>
+                <span>{t.left >= 0 ? 'Queda por gastar' : 'Te has pasado del presupuesto'}</span>
+                <b>{euros(Math.abs(t.left))}</b>
+              </div>
             </div>
           )}
           {m.envelopes.length === 0 && (
@@ -81,6 +70,21 @@ export function BudgetPage() {
         </section>
 
         <IncomeSection month={month} data={m} />
+
+        {(m.envelopes.length > 0 || income > 0) && (
+          <section className="section" aria-label="Balance del mes">
+            <span className="pill lilac">Balance del mes</span>
+            <div className="sum-card lilac">
+              <div className="sum-line"><span>Ingresos</span><b>{euros(income)}</b></div>
+              <div className="sum-line"><span>Gastos</span><b>− {euros(t.spent)}</b></div>
+              <div className={`sum-total big ${balance < 0 ? 'neg' : 'pos'}`}>
+                <span>{balance >= 0 ? 'Te quedan' : 'Te faltan'}</span>
+                <b>{euros(Math.abs(balance))}</b>
+              </div>
+              {balance < 0 && <span className="sum-warn">Has gastado más de lo que has ingresado.</span>}
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );

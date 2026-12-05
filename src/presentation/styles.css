@@ -71,6 +71,7 @@ h1.serif { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 42
 .pill.green { background: var(--green-soft); color: var(--green-ink); }
 .pill.yellow { background: var(--p-media-bg); color: var(--p-media); }
 .pill.peach { background: var(--peach-soft); color: var(--peach-ink); }
+.pill.lilac { background: var(--accent-soft); color: var(--accent-ink); }
 .pill.grey { background: var(--grey-soft); color: var(--label); }
 
 .empty { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 16px; border: 1.5px dashed var(--dash); border-radius: 18px; background: transparent; font-size: 15px; color: var(--faint); text-decoration: none; text-align: left; width: 100%; }
@@ -220,9 +221,19 @@ textarea.input { height: auto; min-height: 84px; padding: 14px 16px; resize: ver
 .stat.white { background: var(--card); box-shadow: var(--shadow); }
 .stat .big { font-family: var(--serif); font-size: 36px; line-height: 1; }
 .stat .big small { font-family: var(--sans); font-size: 15px; }
-.balance .bal-line { display: flex; justify-content: space-between; gap: 10px; font-size: 16px; color: var(--accent-ink); }
-.balance .bal-line b { font-weight: 600; color: var(--accent-deep); }
-.balance .bal-total { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-top: 1px solid color-mix(in srgb, var(--accent-ink) 25%, transparent); padding-top: 10px; font-size: 16px; font-weight: 600; color: var(--accent-ink); }
+.sum-card { border-radius: 22px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.sum-card.green { background: var(--green-soft); --sum-ink: var(--green-ink); }
+.sum-card.yellow { background: var(--p-media-bg); --sum-ink: var(--p-media); }
+.sum-card.lilac { background: var(--accent-soft); --sum-ink: var(--accent-ink); }
+.sum-line { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; color: var(--sum-ink); }
+.sum-line b { font-weight: 600; }
+.sum-card .bar { flex: none; background: rgba(255,255,255,.7); margin: 4px 0; }
+.sum-total { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-top: 1px solid color-mix(in srgb, var(--sum-ink) 25%, transparent); padding-top: 10px; font-size: 16px; font-weight: 600; color: var(--sum-ink); }
+.sum-total b { font-weight: 700; white-space: nowrap; }
+.sum-total.big b { font-family: var(--serif); font-size: 26px; font-weight: 400; line-height: 1; }
+.sum-total.pos b { color: var(--p-baja); }
+.sum-total.neg, .sum-total.neg b { color: var(--p-alta); }
+.sum-warn { font-size: 14px; color: var(--p-alta); }
 .dots { display: flex; gap: 8px; flex-wrap: wrap; }
 .dots span { width: 24px; height: 24px; border-radius: 999px; background: #9B87F5; }
 .dots span.off { background: transparent; border: 1.5px dashed #9B87F5; }
