@@ -17,8 +17,8 @@ export function IncomeSection({ month, data }: { month: string; data: BudgetMont
 
       {(incomes.length > 0 || needed > 0) && (
         <div className="sum-card lilac">
-          <div className="sum-line"><span>Lo que suman tus sobres</span><b>{euros(needed)}</b></div>
           <div className="sum-line"><span>Ingresos apuntados</span><b>{euros(income)}</b></div>
+          <div className="sum-line"><span>Lo que suman tus sobres</span><b>{euros(needed)}</b></div>
           <div className="bar"><div style={{ width: `${needed ? Math.min(100, (income / needed) * 100) : income ? 100 : 0}%`, background: missing <= 0 ? 'var(--p-baja)' : undefined }} /></div>
           <div className={`sum-total ${missing > 0 ? 'neg' : 'pos'}`}>
             <span>{missing > 0 ? 'Faltan para cubrir los sobres' : missing === 0 ? '✓ Cubierto' : '✓ Cubierto · sobran'}</span>
