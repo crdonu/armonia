@@ -43,7 +43,7 @@ export function BudgetPage() {
         <section className="section" aria-label="Sobres">
           <span className="pill green">Sobres ({m.envelopes.length})</span>
           {m.envelopes.length > 0 && (
-            <div className="sum-card green" aria-label="Presupuesto de los sobres">
+            <div className="sum-card lilac" aria-label="Presupuesto de los sobres">
               <div className="sum-line"><span>Presupuesto</span><b>{euros(t.planned)}</b></div>
               <div className="sum-line"><span>Gastado</span><b>− {euros(t.spent)}</b></div>
               <div className="bar"><div style={{ width: `${t.planned ? Math.min(100, (t.spent / t.planned) * 100) : 0}%`, background: t.left < 0 ? 'var(--p-alta)' : undefined }} /></div>
