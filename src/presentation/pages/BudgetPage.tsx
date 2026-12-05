@@ -40,8 +40,6 @@ export function BudgetPage() {
       {month !== current && <button className="chip-btn" style={{ margin: '8px 4px 0' }} onClick={() => setMonth(current)}>Volver a este mes</button>}
 
       <main className="stack">
-        <section className="section" aria-label="Sobres">
-          <span className="pill green">Sobres ({m.envelopes.length})</span>
           {m.envelopes.length > 0 && (
             <div className="sum-card lilac" aria-label="Presupuesto de los sobres">
               <div className="sum-line"><span>Presupuesto</span><b>{euros(t.planned)}</b></div>
@@ -53,6 +51,8 @@ export function BudgetPage() {
               </div>
             </div>
           )}
+        <section className="section" aria-label="Sobres">
+          <span className="pill green">Sobres ({m.envelopes.length})</span>
           {m.envelopes.length === 0 && (
             <p className="muted" style={{ margin: '0 4px', fontSize: 15 }}>
               Crea un sobre para cada cosa en la que vas a gastar este mes (comida, casa, ocio…) con el dinero que le das.
